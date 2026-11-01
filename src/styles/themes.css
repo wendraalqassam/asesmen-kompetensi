@@ -1,0 +1,251 @@
+/* ============================================================
+   Katalog tema Penilaian Kompetensi — KONSEP-APLIKASI.md bab 6.
+   Satu tema = satu set nilai CSS variables shadcn di [data-theme].
+   Terang di :root[data-theme=..], gelap di :root[data-theme=..].dark
+   (spesifisitas mengalahkan :root / .dark bawaan globals.css).
+   Tema dipilih admin di /pengaturan/tema; "minimal-saas" = bawaan shadcn.
+   ============================================================ */
+
+/* ---------- Government Clean (default) — putih + biru ASN ---------- */
+:root[data-theme="government-clean"] {
+  --primary: oklch(0.5 0.17 255);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.95 0.02 250);
+  --secondary-foreground: oklch(0.35 0.1 255);
+  --accent: oklch(0.95 0.02 250);
+  --accent-foreground: oklch(0.35 0.1 255);
+  --ring: oklch(0.5 0.17 255);
+  --sidebar: oklch(0.975 0.008 250);
+  --sidebar-primary: oklch(0.5 0.17 255);
+  --sidebar-accent: oklch(0.93 0.025 250);
+  --sidebar-accent-foreground: oklch(0.35 0.1 255);
+  --chart-1: oklch(0.5 0.17 255);
+  --chart-2: oklch(0.65 0.13 230);
+  --chart-3: oklch(0.75 0.1 210);
+  --chart-4: oklch(0.42 0.14 275);
+  --chart-5: oklch(0.6 0.08 250);
+  --radius: 0.5rem;
+}
+:root[data-theme="government-clean"].dark {
+  --primary: oklch(0.65 0.15 255);
+  --primary-foreground: oklch(0.13 0.03 255);
+  --background: oklch(0.16 0.015 260);
+  --card: oklch(0.21 0.02 260);
+  --popover: oklch(0.21 0.02 260);
+  --sidebar: oklch(0.19 0.02 260);
+  --sidebar-primary: oklch(0.65 0.15 255);
+  --ring: oklch(0.65 0.15 255);
+}
+
+/* ---------- Minimal SaaS — bawaan shadcn, tanpa override ---------- */
+:root[data-theme="minimal-saas"] {
+  /* sengaja kosong: memakai token bawaan globals.css */
+}
+
+/* ---------- Neo-Brutalist — kokoh, kuning, sudut & border tegas ---------- */
+:root[data-theme="neo-brutalist"] {
+  --background: oklch(0.98 0.012 90);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --primary: oklch(0.85 0.17 95);
+  --primary-foreground: oklch(0.145 0 0);
+  --secondary: oklch(0.93 0.05 95);
+  --secondary-foreground: oklch(0.145 0 0);
+  --accent: oklch(0.7 0.19 45);
+  --accent-foreground: oklch(0.985 0 0);
+  --border: oklch(0.145 0 0);
+  --input: oklch(0.145 0 0);
+  --ring: oklch(0.145 0 0);
+  --sidebar: oklch(0.95 0.03 95);
+  --sidebar-border: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.145 0 0);
+  --chart-1: oklch(0.85 0.17 95);
+  --chart-2: oklch(0.7 0.19 45);
+  --chart-3: oklch(0.55 0.2 27);
+  --chart-4: oklch(0.5 0.17 255);
+  --chart-5: oklch(0.145 0 0);
+  --radius: 0rem;
+}
+:root[data-theme="neo-brutalist"].dark {
+  --background: oklch(0.16 0.01 90);
+  --foreground: oklch(0.97 0.02 95);
+  --card: oklch(0.2 0.015 90);
+  --popover: oklch(0.2 0.015 90);
+  --primary: oklch(0.85 0.17 95);
+  --primary-foreground: oklch(0.145 0 0);
+  --border: oklch(0.97 0.02 95 / 60%);
+  --input: oklch(0.97 0.02 95 / 60%);
+  --sidebar: oklch(0.18 0.012 90);
+  --sidebar-border: oklch(0.97 0.02 95 / 60%);
+}
+
+/* ---------- Industrial Steel — abu baja + safety orange ---------- */
+:root[data-theme="industrial-steel"] {
+  --background: oklch(0.96 0.005 260);
+  --foreground: oklch(0.25 0.01 260);
+  --card: oklch(0.99 0.002 260);
+  --primary: oklch(0.66 0.2 42);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.88 0.01 260);
+  --secondary-foreground: oklch(0.3 0.01 260);
+  --muted: oklch(0.9 0.008 260);
+  --muted-foreground: oklch(0.5 0.01 260);
+  --accent: oklch(0.88 0.01 260);
+  --accent-foreground: oklch(0.3 0.01 260);
+  --border: oklch(0.78 0.012 260);
+  --input: oklch(0.78 0.012 260);
+  --ring: oklch(0.66 0.2 42);
+  --sidebar: oklch(0.3 0.012 260);
+  --sidebar-foreground: oklch(0.93 0.005 260);
+  --sidebar-primary: oklch(0.66 0.2 42);
+  --sidebar-accent: oklch(0.37 0.014 260);
+  --sidebar-accent-foreground: oklch(0.95 0.005 260);
+  --sidebar-border: oklch(0.42 0.014 260);
+  --chart-1: oklch(0.66 0.2 42);
+  --chart-2: oklch(0.5 0.01 260);
+  --chart-3: oklch(0.35 0.012 260);
+  --chart-4: oklch(0.75 0.12 60);
+  --chart-5: oklch(0.6 0.015 260);
+  --radius: 0.25rem;
+}
+:root[data-theme="industrial-steel"].dark {
+  --background: oklch(0.2 0.01 260);
+  --foreground: oklch(0.93 0.005 260);
+  --card: oklch(0.25 0.012 260);
+  --popover: oklch(0.25 0.012 260);
+  --primary: oklch(0.7 0.19 42);
+  --primary-foreground: oklch(0.145 0 0);
+  --sidebar: oklch(0.17 0.01 260);
+  --border: oklch(0.93 0.005 260 / 15%);
+  --input: oklch(0.93 0.005 260 / 20%);
+}
+
+/* ---------- Swiss Grid — hitam-putih + aksen merah ---------- */
+:root[data-theme="swiss-grid"] {
+  --primary: oklch(0.145 0 0);
+  --primary-foreground: oklch(1 0 0);
+  --accent: oklch(0.55 0.2 27);
+  --accent-foreground: oklch(1 0 0);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.85 0 0);
+  --input: oklch(0.85 0 0);
+  --ring: oklch(0.145 0 0);
+  --sidebar: oklch(1 0 0);
+  --sidebar-border: oklch(0.145 0 0);
+  --chart-1: oklch(0.145 0 0);
+  --chart-2: oklch(0.55 0.2 27);
+  --chart-3: oklch(0.55 0 0);
+  --chart-4: oklch(0.75 0 0);
+  --chart-5: oklch(0.35 0 0);
+  --radius: 0rem;
+}
+:root[data-theme="swiss-grid"].dark {
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.145 0 0);
+  --accent: oklch(0.6 0.19 27);
+  --sidebar-border: oklch(0.985 0 0 / 30%);
+}
+
+/* ---------- Carbon Engineering — charcoal + biru elektrik, radius 0 kecil ---------- */
+:root[data-theme="carbon-engineering"] {
+  --background: oklch(0.97 0 0);
+  --primary: oklch(0.55 0.2 258);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.55 0.2 258);
+  --sidebar: oklch(0.2 0 0);
+  --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary: oklch(0.62 0.19 258);
+  --sidebar-accent: oklch(0.27 0 0);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(0.32 0 0);
+  --chart-1: oklch(0.55 0.2 258);
+  --chart-2: oklch(0.7 0.15 230);
+  --chart-3: oklch(0.45 0.18 285);
+  --chart-4: oklch(0.6 0.01 260);
+  --chart-5: oklch(0.35 0.05 258);
+  --radius: 0.125rem;
+}
+:root[data-theme="carbon-engineering"].dark {
+  --background: oklch(0.18 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.23 0 0);
+  --popover: oklch(0.23 0 0);
+  --primary: oklch(0.62 0.19 258);
+  --primary-foreground: oklch(0.985 0 0);
+  --sidebar: oklch(0.15 0 0);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+}
+
+/* ---------- Kuning Formal — kuning-emas + abu gelap, nuansa institusional ---------- */
+:root[data-theme="kuning-formal"] {
+  --background: oklch(0.99 0.005 90);
+  --primary: oklch(0.8 0.15 88);
+  --primary-foreground: oklch(0.22 0.02 80);
+  --secondary: oklch(0.94 0.04 90);
+  --secondary-foreground: oklch(0.3 0.02 80);
+  --accent: oklch(0.94 0.04 90);
+  --accent-foreground: oklch(0.3 0.02 80);
+  --ring: oklch(0.8 0.15 88);
+  --sidebar: oklch(0.25 0.012 80);
+  --sidebar-foreground: oklch(0.95 0.02 90);
+  --sidebar-primary: oklch(0.8 0.15 88);
+  --sidebar-primary-foreground: oklch(0.22 0.02 80);
+  --sidebar-accent: oklch(0.32 0.015 80);
+  --sidebar-accent-foreground: oklch(0.95 0.02 90);
+  --sidebar-border: oklch(0.38 0.015 80);
+  --chart-1: oklch(0.8 0.15 88);
+  --chart-2: oklch(0.65 0.12 75);
+  --chart-3: oklch(0.45 0.06 80);
+  --chart-4: oklch(0.3 0.02 80);
+  --chart-5: oklch(0.88 0.1 95);
+  --radius: 0.5rem;
+}
+:root[data-theme="kuning-formal"].dark {
+  --background: oklch(0.17 0.01 80);
+  --foreground: oklch(0.95 0.02 90);
+  --card: oklch(0.22 0.012 80);
+  --popover: oklch(0.22 0.012 80);
+  --primary: oklch(0.8 0.15 88);
+  --primary-foreground: oklch(0.22 0.02 80);
+  --sidebar: oklch(0.14 0.01 80);
+  --border: oklch(0.95 0.02 90 / 14%);
+  --input: oklch(0.95 0.02 90 / 18%);
+}
+
+/* ---------- Soft Neumorphic — pastel, membulat besar ---------- */
+:root[data-theme="soft-neumorphic"] {
+  --background: oklch(0.96 0.01 250);
+  --foreground: oklch(0.3 0.03 270);
+  --card: oklch(0.985 0.006 250);
+  --primary: oklch(0.6 0.12 275);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.92 0.02 255);
+  --secondary-foreground: oklch(0.4 0.06 270);
+  --muted: oklch(0.92 0.015 250);
+  --muted-foreground: oklch(0.55 0.03 265);
+  --accent: oklch(0.9 0.03 290);
+  --accent-foreground: oklch(0.4 0.08 285);
+  --border: oklch(0.88 0.015 255);
+  --input: oklch(0.88 0.015 255);
+  --ring: oklch(0.6 0.12 275);
+  --sidebar: oklch(0.94 0.012 250);
+  --sidebar-primary: oklch(0.6 0.12 275);
+  --sidebar-accent: oklch(0.89 0.02 255);
+  --chart-1: oklch(0.6 0.12 275);
+  --chart-2: oklch(0.7 0.1 250);
+  --chart-3: oklch(0.75 0.08 300);
+  --chart-4: oklch(0.55 0.1 230);
+  --chart-5: oklch(0.8 0.06 270);
+  --radius: 1.25rem;
+}
+:root[data-theme="soft-neumorphic"].dark {
+  --background: oklch(0.22 0.02 270);
+  --foreground: oklch(0.93 0.01 260);
+  --card: oklch(0.27 0.025 270);
+  --popover: oklch(0.27 0.025 270);
+  --primary: oklch(0.68 0.11 275);
+  --sidebar: oklch(0.24 0.022 270);
+  --border: oklch(0.93 0.01 260 / 12%);
+  --input: oklch(0.93 0.01 260 / 16%);
+}

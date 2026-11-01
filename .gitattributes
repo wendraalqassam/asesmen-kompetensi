@@ -1,0 +1,16 @@
+# Paksa LF utk file yang WAJIB dieksekusi/diparse Linux (server, Docker) —
+# apa pun setting core.autocrlf di komputer Windows manapun. Tanpa ini, git
+# bisa diam-diam mengonversi ke CRLF saat checkout di Windows, lalu error
+# "$'\r': command not found" saat file itu dijalankan di server Linux.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.dockerfile text eol=lf
+docker-compose.yml text eol=lf
+.env.example text eol=lf
+
+# File biner — jangan pernah disentuh (no diff/convert)
+*.p12 binary
+*.pem binary
+*.png binary
+*.jpg binary
+*.ico binary

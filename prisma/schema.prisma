@@ -1,0 +1,607 @@
+// Skema database Seleksi JPT — diturunkan dari docs/KONSEP-APLIKASI.md bab 3
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ===== Enums =====
+
+enum UserRole {
+  super_admin
+  admin
+  asesor
+  pimpinan
+
+  @@map("user_role")
+}
+
+enum StatusKegiatan {
+  draft
+  persiapan
+  berlangsung
+  review
+  final
+
+  @@map("status_kegiatan")
+}
+
+enum StatusPenilaian {
+  draft
+  submitted
+
+  @@map("status_penilaian")
+}
+
+enum Rekomendasi {
+  MEMENUHI_SYARAT
+  MASIH_MEMENUHI_SYARAT
+  KURANG_MEMENUHI_SYARAT
+
+  @@map("rekomendasi")
+}
+
+enum StatusDokumen {
+  draft
+  menunggu_ttd
+  ditandatangani
+  dibatalkan
+
+  @@map("status_dokumen")
+}
+
+enum MetodeTtd {
+  digital_signature
+  bsre
+
+  @@map("metode_ttd")
+}
+
+enum KanalNotif {
+  email
+  whatsapp
+
+  @@map("kanal_notif")
+}
+
+enum StatusNotif {
+  antri
+  terkirim
+  gagal
+
+  @@map("status_notif")
+}
+
+enum JenisKelamin {
+  laki_laki
+  perempuan
+
+  @@map("jenis_kelamin")
+}
+
+// 3 kelompok baku kompetensi ASN (Permenpan No. 38/2017) — Manajerial &
+// Sosial Kultural isinya baku nasional, Teknis spesifik per instansi/jabatan
+// jadi isinya bisa kosong sampai admin menambahkannya sendiri di Master Data.
+enum KategoriKompetensi {
+  manajerial
+  sosial_kultural
+  teknis
+
+  @@map("kategori_kompetensi")
+}
+
+// ===== Master & Auth =====
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  nama         String
+  username     String   @unique
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  penugasan       PenugasanAsesor[]
+  penilaian       Penilaian[]
+  kegiatanDibuat  Kegiatan[]
+  hasilDigenerate HasilPeserta[]
+  dokumenDibuat   Dokumen[]
+  ttd             DokumenTtd[]
+  notifikasi      Notifikasi[]
+  auditLog        AuditLog[]
+  settingDiubah   AppSetting[]
+  snapshotDibuat  KegiatanJabatanSnapshot[]
+
+  @@map("users")
+}
+
+// 9 kompetensi manajerial & sosial kultural
+model Kompetensi {
+  id       Int                @id @db.SmallInt
+  kode     String             @unique
+  nama     String
+  definisi String?            @db.Text
+  urutan   Int                @db.SmallInt
+  kategori KategoriKompetensi @default(manajerial)
+  // Nonaktif = tidak lagi ditawarkan sbg pilihan baru di Kompetensi Simulasi
+  // Target Jabatan BARU (lihat features/master), tapi baris & referensinya
+  // (Target Jabatan yang sudah memakainya, data penilaian, snapshot hasil)
+  // tetap utuh — TIDAK dihapus permanen (kompetensi tidak boleh hilang diam-
+  // diam dari data historis, lihat bab 3.2).
+  aktif    Boolean            @default(true)
+
+  levels                  KompetensiLevel[]
+  metode                  MetodeKompetensi[]
+  penilaian               Penilaian[]
+  hasilKompetensi         HasilKompetensi[]
+  kompetensiSkalaNilai    KegiatanKompetensiSkalaNilai[]
+  jabatanKompetensi       KegiatanJabatanKompetensi[]
+  jabatanMetodeKompetensi KegiatanJabatanMetodeKompetensi[]
+
+  @@map("kompetensi")
+}
+
+// Uraian level dan indikator perilaku kamus kompetensi (Level 1..5)
+model KompetensiLevel {
+  id           Int        @id @default(autoincrement())
+  kompetensiId Int        @map("kompetensi_id") @db.SmallInt
+  level        Int        @db.SmallInt
+  namaLevel    String?    @map("nama_level")
+  deskripsi    String     @db.Text
+  indikator    String[]   @default([])
+
+  kompetensi   Kompetensi @relation(fields: [kompetensiId], references: [id], onDelete: Cascade)
+
+  @@unique([kompetensiId, level])
+  @@map("kompetensi_level")
+}
+
+// Metode penilaian: APK, SJT, AK, LGD, INTRAY, PRESENTASI, WAWANCARA
+model Metode {
+  id        Int      @id @db.SmallInt
+  kode      String   @unique
+  nama      String
+  urutan    Int      @default(1) @db.SmallInt
+  inputOleh UserRole @map("input_oleh")
+
+  kompetensi              MetodeKompetensi[]
+  kegiatanJabatanMetode   KegiatanJabatanMetode[]
+  jabatanMetodeKompetensi KegiatanJabatanMetodeKompetensi[]
+  penugasan               PenugasanAsesor[]
+  penilaian               Penilaian[]
+
+  @@map("metode")
+}
+
+// Kamus default: bobot metode X utk kompetensi Y, dipakai sbg titik awal saat
+// Target Jabatan baru dibuat (disalin ke kegiatan_jabatan_metode_kompetensi).
+// Baris yang tidak ada = metode itu tidak mencakup kompetensi itu secara
+// default (sama pola dgn kegiatan_jabatan_metode_kompetensi).
+model MetodeKompetensi {
+  metodeId     Int     @map("metode_id") @db.SmallInt
+  kompetensiId Int     @map("kompetensi_id") @db.SmallInt
+  bobot        Decimal @db.Decimal(5, 2)
+
+  metode     Metode     @relation(fields: [metodeId], references: [id])
+  kompetensi Kompetensi @relation(fields: [kompetensiId], references: [id])
+
+  @@id([metodeId, kompetensiId])
+  @@map("metode_kompetensi")
+}
+
+// Template Skala Nilai default (dikelola di /master) — dipakai sbg titik
+// awal saat Target Jabatan baru dibuat (disalin ke kegiatan_skala_nilai +
+// diterapkan ke semua kompetensi Target Jabatan itu), persis pola
+// Metode.bobotDefault. Admin tetap bebas menyusun ulang/hapus/pisah per
+// Target Jabatan lewat tab Nilai Indikator — ini cuma nilai awal.
+model SkalaNilaiDefault {
+  id   String @id @default(uuid()) @db.Uuid
+  nama String
+
+  opsi SkalaNilaiDefaultOpsi[]
+
+  @@map("skala_nilai_default")
+}
+
+model SkalaNilaiDefaultOpsi {
+  id                  String  @id @default(uuid()) @db.Uuid
+  skalaNilaiDefaultId String  @map("skala_nilai_default_id") @db.Uuid
+  label               String
+  skor                Decimal @db.Decimal(4, 2)
+  urutan              Int     @db.SmallInt
+
+  skalaNilaiDefault SkalaNilaiDefault @relation(fields: [skalaNilaiDefaultId], references: [id], onDelete: Cascade)
+
+  @@index([skalaNilaiDefaultId])
+  @@map("skala_nilai_default_opsi")
+}
+
+// Skala Nilai: satu set kriteria+skor yang berdiri sendiri (tidak terikat
+// kompetensi tertentu), dibuat admin PER TARGET JABATAN. Dipetakan ke satu
+// atau lebih kompetensi lewat KegiatanKompetensiSkalaNilai — jadi kalau
+// kriteria memang sama di banyak kompetensi, admin cukup buat & isi satu
+// kali. Tidak ada template global — tiap Target Jabatan mulai kosong (lihat
+// features/nilai-indikator).
+model KegiatanSkalaNilai {
+  id                String @id @default(uuid()) @db.Uuid
+  kegiatanJabatanId String @map("kegiatan_jabatan_id") @db.Uuid
+  nama              String
+
+  kegiatanJabatan KegiatanJabatan                @relation(fields: [kegiatanJabatanId], references: [id], onDelete: Cascade)
+  opsi            KegiatanSkalaNilaiOpsi[]
+  kompetensi      KegiatanKompetensiSkalaNilai[]
+
+  @@index([kegiatanJabatanId])
+  @@map("kegiatan_skala_nilai")
+}
+
+// Baris kriteria (label + skor) di dalam satu Skala Nilai.
+model KegiatanSkalaNilaiOpsi {
+  id           String  @id @default(uuid()) @db.Uuid
+  skalaNilaiId String  @map("skala_nilai_id") @db.Uuid
+  label        String
+  skor         Decimal @db.Decimal(4, 2)
+  urutan       Int     @db.SmallInt
+
+  skalaNilai KegiatanSkalaNilai @relation(fields: [skalaNilaiId], references: [id], onDelete: Cascade)
+  penilaian  Penilaian[]
+
+  @@index([skalaNilaiId])
+  @@map("kegiatan_skala_nilai_opsi")
+}
+
+// Pemetaan: kompetensi mana memakai Skala Nilai mana, dalam satu Target Jabatan.
+// Satu kompetensi hanya bisa terhubung ke SATU skala aktif per Target Jabatan
+// (PK gabungan) — memetakan ulang otomatis memindahkan, bukan menggandakan.
+model KegiatanKompetensiSkalaNilai {
+  kegiatanJabatanId String @map("kegiatan_jabatan_id") @db.Uuid
+  kompetensiId      Int    @map("kompetensi_id") @db.SmallInt
+  skalaNilaiId      String @map("skala_nilai_id") @db.Uuid
+
+  kegiatanJabatan KegiatanJabatan    @relation(fields: [kegiatanJabatanId], references: [id], onDelete: Cascade)
+  kompetensi      Kompetensi         @relation(fields: [kompetensiId], references: [id])
+  skalaNilai      KegiatanSkalaNilai @relation(fields: [skalaNilaiId], references: [id], onDelete: Cascade)
+
+  @@id([kegiatanJabatanId, kompetensiId])
+  @@map("kegiatan_kompetensi_skala_nilai")
+}
+
+// ===== Kegiatan (batch asesmen) =====
+
+// Kegiatan = wadah batch (judul, tujuan, tanggal). TIDAK punya jabatan/level
+// standar/status sendiri — semua itu ada di KegiatanJabatan (satu Kegiatan
+// bisa punya banyak Target Jabatan, lihat docs/KONSEP-APLIKASI.md bab 1.6).
+model Kegiatan {
+  id             String    @id @default(uuid()) @db.Uuid
+  judul          String
+  tujuan         String?
+  metodeAsesmen  String?   @map("metode_asesmen")
+  tanggalMulai   DateTime? @map("tanggal_mulai") @db.Date
+  tanggalSelesai DateTime? @map("tanggal_selesai") @db.Date
+  createdById    String?   @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User?             @relation(fields: [createdById], references: [id])
+  jabatan   KegiatanJabatan[]
+
+  @@map("kegiatan")
+}
+
+// Target Jabatan: satu Kegiatan bisa punya banyak baris ini. Anchor bagi
+// metode&bobot, kompetensi simulasi, skala nilai, peserta, dokumen resmi,
+// dan status workflow-nya SENDIRI (tidak saling menunggu Target Jabatan lain
+// dalam Kegiatan yang sama).
+model KegiatanJabatan {
+  id           String         @id @default(uuid()) @db.Uuid
+  kegiatanId   String         @map("kegiatan_id") @db.Uuid
+  namaJabatan  String         @map("nama_jabatan")
+  // Bukan lagi dipakai LANGSUNG di rumus JPM (lihat KegiatanJabatanKompetensi.
+  // levelStandar) — cuma nilai AWAL yang disalin ke tiap baris kompetensi
+  // saat ditambahkan ke Kompetensi Simulasi. Mengubah field ini TIDAK
+  // mengubah level kompetensi yang sudah ada.
+  levelStandar Int?           @map("level_standar") @db.SmallInt
+  status       StatusKegiatan @default(draft)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  kegiatan             Kegiatan                          @relation(fields: [kegiatanId], references: [id], onDelete: Cascade)
+  metode               KegiatanJabatanMetode[]
+  kompetensi           KegiatanJabatanKompetensi[]
+  metodeKompetensi     KegiatanJabatanMetodeKompetensi[]
+  peserta              KegiatanPeserta[]
+  dokumen              Dokumen[]
+  skalaNilai           KegiatanSkalaNilai[]
+  kompetensiSkalaNilai KegiatanKompetensiSkalaNilai[]
+  snapshot             KegiatanJabatanSnapshot?
+
+  @@index([kegiatanId])
+  @@map("kegiatan_jabatan")
+}
+
+// Metode mana saja yang dipakai Target Jabatan ini — cuma daftar pilihan,
+// TIDAK ada bobot di sini lagi (bobot pindah ke tiap sel metode x kompetensi,
+// lihat KegiatanJabatanMetodeKompetensi, karena satu metode bisa menilai
+// kompetensi berbeda dgn bobot berbeda pula, bukan rata sama semua).
+model KegiatanJabatanMetode {
+  kegiatanJabatanId String @map("kegiatan_jabatan_id") @db.Uuid
+  metodeId          Int    @map("metode_id") @db.SmallInt
+
+  kegiatanJabatan KegiatanJabatan @relation(fields: [kegiatanJabatanId], references: [id], onDelete: Cascade)
+  metode          Metode          @relation(fields: [metodeId], references: [id])
+
+  @@id([kegiatanJabatanId, metodeId])
+  @@map("kegiatan_jabatan_metode")
+}
+
+// Kompetensi (dari katalog master) yang dipakai simulasi Target Jabatan ini —
+// tidak selalu 9. Menentukan kompetensi apa yang tampil di lembar penilaian/
+// SJT. levelStandar di SINI (bukan lagi cuma di kegiatan_jabatan) — tiap
+// kompetensi boleh punya standar berbeda (mis. Integritas level 5, Teknis
+// level 3), jadi Total Standar = SUM level tiap kompetensi, bukan satu level
+// dikali jumlah kompetensi (lihat KONSEP-APLIKASI.md bab 1.4). Diisi dari
+// kegiatan_jabatan.levelStandar sbg nilai awal saat kompetensi ditambahkan
+// (create Target Jabatan / simpanKompetensiSimulasi), lalu bebas diedit per
+// baris lewat tabel Bobot Penilaian.
+model KegiatanJabatanKompetensi {
+  kegiatanJabatanId String @map("kegiatan_jabatan_id") @db.Uuid
+  kompetensiId      Int    @map("kompetensi_id") @db.SmallInt
+  levelStandar      Int?   @map("level_standar") @db.SmallInt
+
+  kegiatanJabatan KegiatanJabatan @relation(fields: [kegiatanJabatanId], references: [id], onDelete: Cascade)
+  kompetensi      Kompetensi      @relation(fields: [kompetensiId], references: [id])
+
+  @@id([kegiatanJabatanId, kompetensiId])
+  @@map("kegiatan_jabatan_kompetensi")
+}
+
+// Bobot per SEL metode x kompetensi, dalam Target Jabatan TERTENTU — override
+// per-jabatan dari kamus master metode_kompetensi (fleksibel: satu metode
+// bisa dipetakan ke kompetensi berbeda, dgn bobot berbeda pula, di tiap
+// Target Jabatan). Nilai awal disalin dari metode_kompetensi saat Target
+// Jabatan dibuat, admin bebas mengubah lewat tab Ringkasan. Baris yang tidak
+// ada = metode itu tidak menilai kompetensi itu sama sekali.
+model KegiatanJabatanMetodeKompetensi {
+  kegiatanJabatanId String  @map("kegiatan_jabatan_id") @db.Uuid
+  metodeId          Int     @map("metode_id") @db.SmallInt
+  kompetensiId      Int     @map("kompetensi_id") @db.SmallInt
+  bobot             Decimal @db.Decimal(5, 2)
+
+  kegiatanJabatan KegiatanJabatan @relation(fields: [kegiatanJabatanId], references: [id], onDelete: Cascade)
+  metode          Metode          @relation(fields: [metodeId], references: [id])
+  kompetensi      Kompetensi      @relation(fields: [kompetensiId], references: [id])
+
+  @@id([kegiatanJabatanId, metodeId, kompetensiId])
+  @@map("kegiatan_jabatan_metode_kompetensi")
+}
+
+// ===== Peserta =====
+
+model Peserta {
+  id                  String        @id @default(uuid()) @db.Uuid
+  nip                 String        @unique
+  nama                String
+  jabatanSaatIni      String?       @map("jabatan_saat_ini")
+  jabatanTarget       String?       @map("jabatan_target")
+  unitKerja           String?       @map("unit_kerja")
+  pangkatGolongan     String?       @map("pangkat_golongan")
+  pendidikanTerakhir  String?       @map("pendidikan_terakhir")
+  jenisKelamin        JenisKelamin? @map("jenis_kelamin")
+  unitOrganisasiInduk String?       @map("unit_organisasi_induk")
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  kegiatan KegiatanPeserta[]
+
+  @@map("peserta")
+}
+
+// Peserta melamar ke SATU Target Jabatan (bukan langsung ke Kegiatan) —
+// jabatan & level kompetensi otomatis ikut KegiatanJabatan yang dipilih,
+// tidak diinput ulang bebas per peserta.
+model KegiatanPeserta {
+  id                String @id @default(uuid()) @db.Uuid
+  kegiatanJabatanId String @map("kegiatan_jabatan_id") @db.Uuid
+  pesertaId         String @map("peserta_id") @db.Uuid
+  noUrut            Int?   @map("no_urut") @db.SmallInt
+
+  kegiatanJabatan KegiatanJabatan   @relation(fields: [kegiatanJabatanId], references: [id], onDelete: Cascade)
+  peserta         Peserta           @relation(fields: [pesertaId], references: [id])
+  penugasan       PenugasanAsesor[]
+  penilaian       Penilaian[]
+  hasil           HasilPeserta?
+
+  @@unique([kegiatanJabatanId, pesertaId])
+  @@map("kegiatan_peserta")
+}
+
+// Plotting: asesor mana menangani metode apa untuk peserta mana
+model PenugasanAsesor {
+  id                String @id @default(uuid()) @db.Uuid
+  kegiatanPesertaId String @map("kegiatan_peserta_id") @db.Uuid
+  metodeId          Int    @map("metode_id") @db.SmallInt
+  asesorId          String @map("asesor_id") @db.Uuid
+
+  kegiatanPeserta KegiatanPeserta @relation(fields: [kegiatanPesertaId], references: [id], onDelete: Cascade)
+  metode          Metode          @relation(fields: [metodeId], references: [id])
+  asesor          User            @relation(fields: [asesorId], references: [id])
+
+  @@unique([kegiatanPesertaId, metodeId])
+  @@index([asesorId])
+  @@map("penugasan_asesor")
+}
+
+// ===== Penilaian =====
+
+model Penilaian {
+  id                String          @id @default(uuid()) @db.Uuid
+  kegiatanPesertaId String          @map("kegiatan_peserta_id") @db.Uuid
+  metodeId          Int             @map("metode_id") @db.SmallInt
+  kompetensiId      Int             @map("kompetensi_id") @db.SmallInt
+  dinilaiOlehId     String          @map("dinilai_oleh") @db.Uuid
+  evidence          String? // HTML dari editor WYSIWYG — narasi bebas ttg perilaku yang diamati
+  indikator         String? // Teks bebas (bukan HTML) — indikator perilaku spesifik yang jadi dasar nilai, terpisah dari narasi evidence
+  skalaNilaiOpsiId  String?         @map("skala_nilai_opsi_id") @db.Uuid // null utk SJT (admin input skor langsung, tanpa skala nilai)
+  skor              Decimal         @db.Decimal(4, 2)
+  status            StatusPenilaian @default(draft)
+  submittedAt       DateTime?       @map("submitted_at") @db.Timestamptz(6)
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  kegiatanPeserta KegiatanPeserta         @relation(fields: [kegiatanPesertaId], references: [id], onDelete: Cascade)
+  metode          Metode                  @relation(fields: [metodeId], references: [id])
+  kompetensi      Kompetensi              @relation(fields: [kompetensiId], references: [id])
+  dinilaiOleh     User                    @relation(fields: [dinilaiOlehId], references: [id])
+  skalaNilaiOpsi  KegiatanSkalaNilaiOpsi? @relation(fields: [skalaNilaiOpsiId], references: [id])
+
+  @@unique([kegiatanPesertaId, metodeId, kompetensiId])
+  @@index([dinilaiOlehId, status])
+  @@index([kegiatanPesertaId])
+  @@map("penilaian")
+}
+
+// ===== Hasil (snapshot saat finalisasi) =====
+
+model HasilPeserta {
+  id                String      @id @default(uuid()) @db.Uuid
+  kegiatanPesertaId String      @unique @map("kegiatan_peserta_id") @db.Uuid
+  totalSkor         Decimal     @map("total_skor") @db.Decimal(6, 3)
+  totalStandar      Decimal     @map("total_standar") @db.Decimal(6, 2)
+  jpm               Decimal     @db.Decimal(6, 4)
+  rekomendasi       Rekomendasi
+  generatedAt       DateTime    @default(now()) @map("generated_at") @db.Timestamptz(6)
+  generatedById     String?     @map("generated_by") @db.Uuid
+
+  kegiatanPeserta KegiatanPeserta   @relation(fields: [kegiatanPesertaId], references: [id])
+  generatedBy     User?             @relation(fields: [generatedById], references: [id])
+  kompetensi      HasilKompetensi[]
+
+  @@map("hasil_peserta")
+}
+
+model HasilKompetensi {
+  hasilPesertaId String  @map("hasil_peserta_id") @db.Uuid
+  kompetensiId   Int     @map("kompetensi_id") @db.SmallInt
+  capaian        Decimal @db.Decimal(5, 3)
+
+  hasilPeserta HasilPeserta @relation(fields: [hasilPesertaId], references: [id], onDelete: Cascade)
+  kompetensi   Kompetensi   @relation(fields: [kompetensiId], references: [id])
+
+  @@id([hasilPesertaId, kompetensiId])
+  @@map("hasil_kompetensi")
+}
+
+// Arsip KONFIGURASI (bukan skor) Target Jabatan pada saat difinalisasi — bobot
+// penilaian per sel, kompetensi & metode yang dipakai, skala nilai, dan roster
+// peserta, didenormalisasi ke JSON supaya tetap terbaca utuh walau master
+// data (kompetensi/metode/dst) berubah belakangan. Beda dari hasil_peserta
+// (snapshot ANGKA hasil): ini snapshot PENGATURAN di balik angka itu — jawab
+// "kondisi apa yang menghasilkan hasil final ini". Satu baris per Target
+// Jabatan, ditimpa (upsert) tiap kali difinalisasi ulang — bukan riwayat
+// berlapis per versi.
+model KegiatanJabatanSnapshot {
+  id                String   @id @default(uuid()) @db.Uuid
+  kegiatanJabatanId String   @unique @map("kegiatan_jabatan_id") @db.Uuid
+  data              Json
+  dibuatPada        DateTime @default(now()) @map("dibuat_pada") @db.Timestamptz(6)
+  dibuatOlehId      String?  @map("dibuat_oleh") @db.Uuid
+
+  kegiatanJabatan KegiatanJabatan @relation(fields: [kegiatanJabatanId], references: [id], onDelete: Cascade)
+  dibuatOleh      User?           @relation(fields: [dibuatOlehId], references: [id])
+
+  @@map("kegiatan_jabatan_snapshot")
+}
+
+// ===== Dokumen & Tanda Tangan (file di MinIO) =====
+
+// Satu dokumen resmi per Target Jabatan (bukan gabungan per Kegiatan).
+model Dokumen {
+  id                String        @id @default(uuid()) @db.Uuid
+  kegiatanJabatanId String?       @map("kegiatan_jabatan_id") @db.Uuid
+  jenis             String // 'rekap_penilaian','laporan_individu','ba_pleno'
+  namaFile          String        @map("nama_file")
+  objectKey         String        @map("object_key")
+  mime              String
+  ukuran            BigInt?
+  sha256            String
+  status            StatusDokumen @default(draft)
+  createdById       String?       @map("created_by") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  kegiatanJabatan KegiatanJabatan? @relation(fields: [kegiatanJabatanId], references: [id])
+  createdBy       User?            @relation(fields: [createdById], references: [id])
+  ttd             DokumenTtd[]
+
+  @@index([kegiatanJabatanId, jenis])
+  @@map("dokumen")
+}
+
+model DokumenTtd {
+  id                   String    @id @default(uuid()) @db.Uuid
+  dokumenId            String    @map("dokumen_id") @db.Uuid
+  ditandatanganiOlehId String    @map("ditandatangani_oleh") @db.Uuid
+  metode               MetodeTtd
+  kodeVerifikasi       String    @unique @map("kode_verifikasi")
+  signedObjectKey      String    @map("signed_object_key")
+  signedSha256         String    @map("signed_sha256")
+  catatan              String?
+  signedAt             DateTime  @default(now()) @map("signed_at") @db.Timestamptz(6)
+
+  dokumen            Dokumen @relation(fields: [dokumenId], references: [id])
+  ditandatanganiOleh User    @relation(fields: [ditandatanganiOlehId], references: [id])
+
+  @@map("dokumen_ttd")
+}
+
+// ===== Notifikasi (dikirim via Notif Service) =====
+
+model Notifikasi {
+  id        String      @id @default(uuid()) @db.Uuid
+  kanal     KanalNotif
+  penerima  String // email / nomor WA
+  userId    String?     @map("user_id") @db.Uuid
+  template  String // 'kredensial_asesor','tugas_baru','dokumen_ttd'
+  isi       Json
+  provider  String? // 'smtp' | 'wwebjs' | 'official'
+  status    StatusNotif @default(antri)
+  error     String?
+  dikirimAt DateTime?   @map("dikirim_at") @db.Timestamptz(6)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([status, kanal])
+  @@map("notifikasi")
+}
+
+// ===== Pengaturan & Audit =====
+
+model AppSetting {
+  key         String   @id
+  value       Json
+  updatedById String?  @map("updated_by") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation(fields: [updatedById], references: [id])
+
+  @@map("app_setting")
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    String?  @map("user_id") @db.Uuid
+  aksi      String // 'penilaian.submit', 'kegiatan.final', ...
+  entitas   String
+  entitasId String?  @map("entitas_id")
+  detail    Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([entitas, entitasId])
+  @@map("audit_log")
+}

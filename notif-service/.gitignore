@@ -1,0 +1,5 @@
+node_modules/
+.env
+
+# sesi login WhatsApp (Baileys) — kredensial, jangan dikomit
+wa-session/
