@@ -125,9 +125,10 @@ model Kompetensi {
   id       Int                @id @db.SmallInt
   kode     String             @unique
   nama     String
-  definisi String?            @db.Text
-  urutan   Int                @db.SmallInt
-  kategori KategoriKompetensi @default(manajerial)
+  definisi            String?            @db.Text
+  urutan              Int                @db.SmallInt
+  kategori            KategoriKompetensi @default(manajerial)
+  levelStandarDefault Int?               @map("level_standar_default") @db.SmallInt
   // Nonaktif = tidak lagi ditawarkan sbg pilihan baru di Kompetensi Simulasi
   // Target Jabatan BARU (lihat features/master), tapi baris & referensinya
   // (Target Jabatan yang sudah memakainya, data penilaian, snapshot hasil)

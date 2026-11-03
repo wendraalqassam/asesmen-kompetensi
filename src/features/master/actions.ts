@@ -19,11 +19,12 @@ async function pastikanAdmin(): Promise<{ ok: true; actorId: string } | { ok: fa
 
 export async function simpanBobotDefaultAction(
   sel: { metodeId: number; kompetensiId: number; bobot: number }[],
+  level?: { kompetensiId: number; levelStandar: number | null }[],
 ): Promise<HasilAksi> {
   const sesi = await pastikanAdmin();
   if (!sesi.ok) return sesi;
   try {
-    await simpanBobotDefault({ sel }, sesi.actorId);
+    await simpanBobotDefault({ sel, level }, sesi.actorId);
   } catch (err) {
     const pesan = err instanceof ZodError ? err.issues[0]?.message : err instanceof Error ? err.message : undefined;
     return { ok: false, error: pesan ?? "Gagal menyimpan bobot default" };

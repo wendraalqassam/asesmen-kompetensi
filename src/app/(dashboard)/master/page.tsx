@@ -21,7 +21,12 @@ export default async function MasterKompetensiMetodePage() {
     bobotKompetensiPerMetode(),
     skalaNilaiDefault(),
   ]);
-  const kompetensiPilihan = kompetensiAktif.map((k) => ({ id: k.id, nama: k.nama, kategori: k.kategori }));
+  const kompetensiPilihan = kompetensiAktif.map((k) => ({
+    id: k.id,
+    nama: k.nama,
+    kategori: k.kategori,
+    levelStandarDefault: k.levelStandarDefault ?? null,
+  }));
   const metodePilihan = metode.map((m) => ({ id: m.id, nama: m.nama, kode: m.kode }));
   const bobotAwalObj = Object.fromEntries(bobotAwal);
 

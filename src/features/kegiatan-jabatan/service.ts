@@ -88,10 +88,14 @@ export async function buatKegiatanJabatan(kegiatanId: string, input: unknown, ac
       }
       if (kompetensi.length > 0) {
         await tx.kegiatanJabatanKompetensi.createMany({
-          data: kompetensi.map((k) => ({
-            kegiatanJabatanId: jabatan.id,
-            kompetensiId: k.id,
-          })),
+          data: kompetensi.map((k) => {
+            const lvl = k.levelStandarDefault ?? levelStandar;
+            return {
+              kegiatanJabatanId: jabatan.id,
+              kompetensiId: k.id,
+              ...(lvl != null ? { levelStandar: lvl } : {}),
+            };
+          }),
         });
       }
       if (metodeKompetensiDefault.length > 0) {
@@ -366,11 +370,20 @@ export async function simpanKompetensiSimulasi(kegiatanJabatanId: string, input:
       where: { kegiatanJabatanId, kompetensiId: { notIn: data.kompetensiIds } },
     });
     if (kompetensiBaru.length > 0) {
+      const masterBaru = await tx.kompetensi.findMany({
+        where: { id: { in: kompetensiBaru } },
+        select: { id: true, levelStandarDefault: true },
+      });
+      const mapLevelDefault = new Map(masterBaru.map((m) => [m.id, m.levelStandarDefault]));
       await tx.kegiatanJabatanKompetensi.createMany({
-        data: kompetensiBaru.map((kompetensiId) => ({
-          kegiatanJabatanId,
-          kompetensiId,
-        })),
+        data: kompetensiBaru.map((kompetensiId) => {
+          const lvl = mapLevelDefault.get(kompetensiId) ?? jabatan.levelStandar;
+          return {
+            kegiatanJabatanId,
+            kompetensiId,
+            ...(lvl != null ? { levelStandar: lvl } : {}),
+          };
+        }),
       });
     }
     await tx.kegiatanJabatanMetodeKompetensi.deleteMany({

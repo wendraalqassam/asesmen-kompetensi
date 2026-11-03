@@ -9,8 +9,19 @@ const BarisBobotDefaultSchema = z.object({
   bobot: z.coerce.number().min(0.01, "Bobot minimal lebih dari 0").max(100, "Bobot maksimal 100"),
 });
 
+const BarisLevelDefaultSchema = z.object({
+  kompetensiId: z.coerce.number().int(),
+  levelStandar: z.coerce
+    .number()
+    .int("Level Standar harus berupa bilangan bulat")
+    .min(1, "Level Standar minimal 1")
+    .max(5, "Level Standar maksimal 5")
+    .nullable(),
+});
+
 export const SimpanBobotDefaultSchema = z.object({
   sel: z.array(BarisBobotDefaultSchema),
+  level: z.array(BarisLevelDefaultSchema).optional(),
 });
 
 export type SimpanBobotDefaultInput = z.infer<typeof SimpanBobotDefaultSchema>;

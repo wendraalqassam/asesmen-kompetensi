@@ -30,7 +30,7 @@ export interface BarisRekap {
   totalStandar: number | null;
   jpm: number | null;
   rekomendasi: Rekomendasi | null;
-  perKompetensi: { nama: string; capaian: number }[];
+  perKompetensi: { kode: string; nama: string; capaian: number }[];
   lengkap: boolean;
   /** "final" = snapshot beku (Target Jabatan sudah difinalisasi), "live" = dihitung saat ini. */
   sumber: "final" | "live";
@@ -60,7 +60,15 @@ export async function rekapKegiatanJabatan(kegiatanJabatanId: string): Promise<B
       totalStandar: kp.hasil ? Number(kp.hasil.totalStandar) : null,
       jpm: kp.hasil ? Number(kp.hasil.jpm) : null,
       rekomendasi: (kp.hasil?.rekomendasi as Rekomendasi | undefined) ?? null,
-      perKompetensi: kp.hasil?.kompetensi.map((hk) => ({ nama: hk.kompetensi.nama, capaian: Number(hk.capaian) })) ?? [],
+      perKompetensi:
+        kp.hasil?.kompetensi
+          .slice()
+          .sort((a, b) => a.kompetensi.urutan - b.kompetensi.urutan)
+          .map((hk) => ({
+            kode: hk.kompetensi.kode,
+            nama: hk.kompetensi.nama,
+            capaian: Number(hk.capaian),
+          })) ?? [],
       lengkap: Boolean(kp.hasil),
       sumber: "final",
     }));
@@ -74,7 +82,7 @@ export async function rekapKegiatanJabatan(kegiatanJabatanId: string): Promise<B
     totalStandar: live[i].totalStandar,
     jpm: live[i].jpm,
     rekomendasi: live[i].rekomendasi,
-    perKompetensi: live[i].perKompetensi.map((k) => ({ nama: k.nama, capaian: k.capaian })),
+    perKompetensi: live[i].perKompetensi.map((k) => ({ kode: k.kode, nama: k.nama, capaian: k.capaian })),
     lengkap: live[i].lengkap,
     sumber: "live",
   }));

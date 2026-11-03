@@ -25,7 +25,7 @@ import { simpanBobotDefaultAction } from "@/features/master/actions";
 interface Props {
   metodeSemua: { id: number; nama: string; kode: string }[];
   /** Kompetensi aktif saja — nonaktif tak ditawarkan sbg pilihan baru. */
-  kompetensiSemua: { id: number; nama: string; kategori: KategoriKompetensi }[];
+  kompetensiSemua: { id: number; nama: string; kategori: KategoriKompetensi; levelStandarDefault: number | null }[];
   /** metodeId -> kompetensiId -> bobot, saat ini. */
   awal: Record<number, Record<number, number>>;
 }
@@ -46,6 +46,12 @@ function buatState(
   );
 }
 
+function buatLevelState(kompetensiSemua: Props["kompetensiSemua"]): Record<number, string> {
+  return Object.fromEntries(
+    kompetensiSemua.map((k) => [k.id, k.levelStandarDefault != null ? `${k.levelStandarDefault}` : ""]),
+  );
+}
+
 /**
  * Dialog tunggal "Atur Bobot per Kompetensi" utk seluruh kamus master
  * metode_kompetensi — bentuk & interaksinya sengaja dibuat sama persis
@@ -60,6 +66,7 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
   const [nilai, setNilai] = useState<Record<number, Record<number, string>>>(() =>
     buatState(metodeSemua, kompetensiSemua, awal),
   );
+  const [level, setLevel] = useState<Record<number, string>>(() => buatLevelState(kompetensiSemua));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -68,12 +75,32 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
     setOpen(v);
     if (v) {
       setNilai(buatState(metodeSemua, kompetensiSemua, awal));
+      setLevel(buatLevelState(kompetensiSemua));
       setError(null);
     }
   }
 
   function ubah(metodeId: number, kompetensiId: number, bobot: string) {
     setNilai((prev) => ({ ...prev, [metodeId]: { ...prev[metodeId], [kompetensiId]: bobot } }));
+  }
+
+  function ubahLevel(kompetensiId: number, levelBaru: string) {
+    if (levelBaru === "") {
+      setLevel((prev) => ({ ...prev, [kompetensiId]: "" }));
+      return;
+    }
+    const num = parseInt(levelBaru, 10);
+    if (!isNaN(num)) {
+      if (num < 1) {
+        setLevel((prev) => ({ ...prev, [kompetensiId]: "" }));
+        return;
+      }
+      if (num > 5) {
+        setLevel((prev) => ({ ...prev, [kompetensiId]: "5" }));
+        return;
+      }
+      setLevel((prev) => ({ ...prev, [kompetensiId]: `${num}` }));
+    }
   }
 
   if (metodeSemua.length === 0 || kompetensiSemua.length === 0) return null;
@@ -86,12 +113,13 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
   );
 
   const totalSemuaNilai = Object.values(totalBobot).reduce((acc, v) => acc + v, 0);
-  const semuaNol = totalSemuaNilai === 0;
+  const semuaLevelKosong = kompetensiSemua.every((k) => !level[k.id]?.trim());
+  const semuaNol = totalSemuaNilai === 0 && semuaLevelKosong;
 
   const belum100 = kompetensiSemua.filter((k) => (totalBobot[k.id] ?? 0) !== 100);
   // Validasi 100% wajib jika ada bobot yang diisi (> 0).
   // Jika semua sengaja dikosongkan/0, diperbolehkan menyimpan template kosong.
-  const adaBobotBelum100 = !semuaNol && belum100.length > 0;
+  const adaBobotBelum100 = totalSemuaNilai > 0 && belum100.length > 0;
 
   function kosongkanSemua() {
     setNilai(
@@ -102,11 +130,31 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
         ]),
       ),
     );
+    setLevel(Object.fromEntries(kompetensiSemua.map((k) => [k.id, ""])));
     setError(null);
   }
 
   function simpan() {
     setError(null);
+
+    if (!semuaNol) {
+      const levelKosongAtauSalah = kompetensiSemua.filter((k) => {
+        const strVal = level[k.id]?.trim();
+        const val = Number(strVal);
+        return !strVal || isNaN(val) || val < 1 || val > 5 || !Number.isInteger(val);
+      });
+
+      if (levelKosongAtauSalah.length > 0) {
+        const rincian = levelKosongAtauSalah.map((k) => k.nama).join(", ");
+        const pesan = `Level wajib diisi (1 - 5) dan tidak boleh kosong atau 0: ${rincian}`;
+        setError(pesan);
+        toast.error("Level belum lengkap", {
+          description: `Terdapat ${levelKosongAtauSalah.length} kompetensi yang Level-nya belum diisi (1-5).`,
+        });
+        return;
+      }
+    }
+
     if (adaBobotBelum100) {
       const rincian = belum100
         .map((k) => `${k.nama} (${totalBobot[k.id] ?? 0}%)`)
@@ -124,14 +172,22 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
         .map((k) => ({ metodeId: m.id, kompetensiId: k.id, bobot: Number(nilai[m.id]?.[k.id]) || 0 }))
         .filter((s) => s.bobot > 0),
     );
+    const dataLevel = kompetensiSemua.map((k) => {
+      const strVal = level[k.id]?.trim();
+      return {
+        kompetensiId: k.id,
+        levelStandar: strVal ? Number(strVal) : null,
+      };
+    });
+
     startTransition(async () => {
-      const hasil = await simpanBobotDefaultAction(sel);
+      const hasil = await simpanBobotDefaultAction(sel, dataLevel);
       if (!hasil.ok) {
         setError(hasil.error);
         toast.error("Gagal menyimpan bobot", { description: hasil.error });
         return;
       }
-      toast.success("Bobot default berhasil disimpan");
+      toast.success("Bobot & Level default berhasil disimpan");
       router.refresh();
       setOpen(false);
     });
@@ -142,7 +198,7 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
     kompetensi: kompetensiSemua.filter((k) => k.kategori === kategori),
   })).filter((g) => g.kompetensi.length > 0);
 
-  const jumlahKolom = 2 + metodeSemua.length + 1; // No, Kompetensi, ...metode, Total
+  const jumlahKolom = 3 + metodeSemua.length + 1; // No, Kompetensi, Level, ...metode, Total
   const nomorUrut = new Map<number, number>();
   for (const g of kelompok) {
     for (const k of g.kompetensi) nomorUrut.set(k.id, nomorUrut.size + 1);
@@ -155,12 +211,12 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
           <SlidersHorizontal className="size-4" /> Atur Bobot per Kompetensi
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
-          <DialogTitle>Bobot Penilaian Default</DialogTitle>
+          <DialogTitle>Bobot & Level Penilaian Default</DialogTitle>
           <DialogDescription>
-            Nilai awal saat Target Jabatan baru dibuat — Target Jabatan yang sudah ada tidak ikut berubah. Kosongkan
-            sel yang tidak dicakup metode itu. Kolom Total merah kalau belum pas 100%.
+            Nilai awal saat Target Jabatan baru dibuat — Target Jabatan yang sudah ada tidak ikut berubah. Level wajib
+            diisi 1–5. Kosongkan sel yang tidak dicakup metode itu. Kolom Total merah kalau belum pas 100%.
           </DialogDescription>
         </DialogHeader>
         <div className="max-h-[60vh] overflow-auto">
@@ -169,6 +225,9 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
               <TableRow>
                 <TableHead className="w-12 pl-6">No.</TableHead>
                 <TableHead>Kompetensi</TableHead>
+                <TableHead className="w-20 text-center" title="Level Standar Default (1 - 5)">
+                  Level
+                </TableHead>
                 {metodeSemua.map((m) => (
                   <TableHead key={m.id} className="text-center" title={m.nama}>
                     {m.kode}
@@ -187,10 +246,27 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
                   </TableRow>
                   {g.kompetensi.map((k) => {
                     const total = totalBobot[k.id] ?? 0;
+                    const nilaiLevel = level[k.id] ?? "";
+                    const levelKosong = !semuaNol && !nilaiLevel.trim();
                     return (
                       <TableRow key={k.id}>
                         <TableCell className="pl-6 text-muted-foreground">{nomorUrut.get(k.id)}</TableCell>
                         <TableCell className="font-medium">{k.nama}</TableCell>
+                        <TableCell className="p-1 text-center">
+                          <Input
+                            type="number"
+                            min={1}
+                            max={5}
+                            step={1}
+                            className={cn(
+                              "mx-auto h-8 w-14 text-center text-xs font-semibold",
+                              levelKosong && "border-destructive ring-1 ring-destructive/30",
+                            )}
+                            placeholder="1-5"
+                            value={nilaiLevel}
+                            onChange={(e) => ubahLevel(k.id, e.target.value)}
+                          />
+                        </TableCell>
                         {metodeSemua.map((m) => {
                           const nilaiSel = nilai[m.id]?.[k.id] ?? "";
                           return (
@@ -211,7 +287,7 @@ export function DialogBobotDefault({ metodeSemua, kompetensiSemua, awal }: Props
                         <TableCell
                           className={cn(
                             "pr-6 text-center font-medium",
-                            total !== 100 && (total > 0 || !semuaNol) ? "text-destructive" : "text-muted-foreground",
+                            total !== 100 && totalSemuaNilai > 0 ? "text-destructive" : "text-muted-foreground",
                           )}
                         >
                           {total}%

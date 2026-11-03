@@ -18,6 +18,22 @@ export async function simpanBobotDefault(input: unknown, actorId: string) {
     totalPerKompetensi[s.kompetensiId] = (totalPerKompetensi[s.kompetensiId] ?? 0) + s.bobot;
   }
 
+  const daftarLevel = data.level ?? [];
+  const adaLevelDiisi = daftarLevel.some((l) => l.levelStandar != null);
+  const sedangResetSemua = data.sel.length === 0 && !adaLevelDiisi;
+
+  if (!sedangResetSemua) {
+    const levelMap = new Map<number, number | null>(daftarLevel.map((l) => [l.kompetensiId, l.levelStandar]));
+    const levelBelumLengkap = kompetensiAktif.filter((k) => {
+      const val = levelMap.get(k.id);
+      return val == null || val < 1 || val > 5 || !Number.isInteger(val);
+    });
+    if (levelBelumLengkap.length > 0) {
+      const daftar = levelBelumLengkap.map((k) => k.nama).join(", ");
+      throw new Error(`Level Standar wajib diisi (1 - 5) untuk semua kompetensi: ${daftar}`);
+    }
+  }
+
   // Jika ada bobot yang diisi (data.sel.length > 0), setiap kompetensi aktif wajib tepat 100%.
   // Jika seluruh sel kosong (data.sel.length === 0), template default dikosongkan (semua 0).
   if (data.sel.length > 0) {
@@ -29,6 +45,12 @@ export async function simpanBobotDefault(input: unknown, actorId: string) {
   }
 
   await db.$transaction(async (tx) => {
+    for (const l of daftarLevel) {
+      await tx.kompetensi.update({
+        where: { id: l.kompetensiId },
+        data: { levelStandarDefault: l.levelStandar },
+      });
+    }
     await tx.metodeKompetensi.deleteMany();
     if (data.sel.length > 0) {
       await tx.metodeKompetensi.createMany({
@@ -40,7 +62,7 @@ export async function simpanBobotDefault(input: unknown, actorId: string) {
         userId: actorId,
         aksi: "master.metode_kompetensi.simpan_bobot_default",
         entitas: "metode_kompetensi",
-        detail: { sel: data.sel },
+        detail: { sel: data.sel, level: daftarLevel },
       },
     });
   });

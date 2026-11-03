@@ -17,6 +17,7 @@ async function ambangRekomendasi(): Promise<AmbangRekomendasi> {
 
 export interface CapaianKompetensiHitung {
   kompetensiId: number;
+  kode: string;
   nama: string;
   capaian: number;
   /** Level Standar kompetensi INI — bisa beda-beda antar kompetensi, lihat KegiatanJabatanKompetensi.levelStandar. */
@@ -68,6 +69,7 @@ export async function hitungHasilPeserta(kegiatanPesertaId: string): Promise<Has
     });
     return {
       kompetensiId: k.id,
+      kode: k.kode,
       nama: k.nama,
       capaian: capaianKompetensi(entri),
       levelStandar: kjk.levelStandar ?? 0,
