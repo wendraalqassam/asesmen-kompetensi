@@ -38,6 +38,7 @@ export async function tugaskanAsesorAction(input: {
     return { ok: false, error: pesan ?? "Gagal menetapkan asesor" };
   }
   revalidatePath(`/kegiatan/${input.kegiatanId}/jabatan/${input.kegiatanJabatanId}/plotting`);
+  revalidatePath("/penilaian", "layout");
   return { ok: true };
 }
 
@@ -85,6 +86,7 @@ export async function importPlottingBanyakAction(
   try {
     const hasil = await importPlottingBanyak(kegiatanJabatanId, baris, sesi.actorId);
     revalidatePath(`/kegiatan/${kegiatanId}/jabatan/${kegiatanJabatanId}/plotting`);
+    revalidatePath("/penilaian", "layout");
     return { ok: true, hasil };
   } catch (err) {
     const pesan = err instanceof ZodError ? err.issues[0]?.message : err instanceof Error ? err.message : undefined;

@@ -33,7 +33,7 @@ export async function tugasAsesor(asesorId: string) {
   const kegiatanPesertaIds = penugasan.map((p) => p.kegiatanPesertaId);
   const [semuaPenilaian, cakupanSemua] = await Promise.all([
     db.penilaian.findMany({
-      where: { kegiatanPesertaId: { in: kegiatanPesertaIds }, dinilaiOlehId: asesorId },
+      where: { kegiatanPesertaId: { in: kegiatanPesertaIds } },
       select: { kegiatanPesertaId: true, metodeId: true, status: true },
     }),
     db.kegiatanJabatanMetodeKompetensi.findMany({
@@ -131,7 +131,7 @@ export async function tugasAsesorPerMetode(
     kegiatanPesertaIds.length === 0
       ? []
       : await db.penilaian.findMany({
-          where: { kegiatanPesertaId: { in: kegiatanPesertaIds }, metodeId, dinilaiOlehId: asesorId },
+          where: { kegiatanPesertaId: { in: kegiatanPesertaIds }, metodeId },
           select: { kegiatanPesertaId: true, status: true },
         });
 
@@ -530,7 +530,6 @@ export async function tugasAsesorKegiatan(
     db.penilaian.findMany({
       where: {
         kegiatanPesertaId: { in: kegiatanPesertaIds },
-        ...(!isSuperOrAdmin && asesorId ? { dinilaiOlehId: asesorId } : {}),
       },
       select: { kegiatanPesertaId: true, metodeId: true, status: true },
     }),
@@ -734,7 +733,6 @@ export async function detailPenilaianPeserta(
       where: {
         kegiatanPesertaId,
         metodeId: { in: metodeIds },
-        ...(!isSuperOrAdmin && asesorId ? { dinilaiOlehId: asesorId } : {}),
       },
     }),
     db.kegiatanKompetensiSkalaNilai.findMany({

@@ -38,26 +38,41 @@ export async function tugaskanAsesor(input: unknown, actorId: string | null) {
     throw new Error("Pengguna yang dipilih bukan akun asesor");
   }
 
-  const penugasan = await db.penugasanAsesor.upsert({
-    where: {
-      kegiatanPesertaId_metodeId: { kegiatanPesertaId: data.kegiatanPesertaId, metodeId: data.metodeId },
-    },
-    update: { asesorId: data.asesorId },
-    create: {
-      kegiatanPesertaId: data.kegiatanPesertaId,
-      metodeId: data.metodeId,
-      asesorId: data.asesorId,
-    },
-  });
+  const penugasan = await db.$transaction(async (tx) => {
+    const hasil = await tx.penugasanAsesor.upsert({
+      where: {
+        kegiatanPesertaId_metodeId: { kegiatanPesertaId: data.kegiatanPesertaId, metodeId: data.metodeId },
+      },
+      update: { asesorId: data.asesorId },
+      create: {
+        kegiatanPesertaId: data.kegiatanPesertaId,
+        metodeId: data.metodeId,
+        asesorId: data.asesorId,
+      },
+    });
 
-  await db.auditLog.create({
-    data: {
-      userId: actorId,
-      aksi: "penugasan.tetapkan",
-      entitas: "penugasan_asesor",
-      entitasId: penugasan.id,
-      detail: { kegiatanPesertaId: data.kegiatanPesertaId, metodeId: data.metodeId, asesorId: data.asesorId },
-    },
+    // Wariskan/alihkan nilai penilaian yang sudah ada pada peserta & metode ini ke asesor baru
+    await tx.penilaian.updateMany({
+      where: {
+        kegiatanPesertaId: data.kegiatanPesertaId,
+        metodeId: data.metodeId,
+      },
+      data: {
+        dinilaiOlehId: data.asesorId,
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: actorId,
+        aksi: "penugasan.tetapkan",
+        entitas: "penugasan_asesor",
+        entitasId: hasil.id,
+        detail: { kegiatanPesertaId: data.kegiatanPesertaId, metodeId: data.metodeId, asesorId: data.asesorId },
+      },
+    });
+
+    return hasil;
   });
 
   return penugasan;
@@ -447,6 +462,16 @@ export async function importPlottingBanyak(
               kegiatanPesertaId: b.kegiatanPesertaId,
               metodeId: p.metodeId,
               asesorId: p.asesorId,
+            },
+          });
+          // Wariskan/alihkan nilai penilaian yang sudah ada pada peserta & metode ini ke asesor baru
+          await tx.penilaian.updateMany({
+            where: {
+              kegiatanPesertaId: b.kegiatanPesertaId,
+              metodeId: p.metodeId,
+            },
+            data: {
+              dinilaiOlehId: p.asesorId,
             },
           });
           totalPenugasan++;
