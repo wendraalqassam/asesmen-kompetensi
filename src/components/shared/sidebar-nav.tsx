@@ -9,6 +9,7 @@ import {
   BookOpen,
   Calendar,
   ChevronDown,
+  ClipboardCheck,
   ClipboardList,
   FileSignature,
   HelpCircle,
@@ -30,6 +31,7 @@ interface ItemNav {
   href: string;
   label: string;
   icon: LucideIcon;
+  adminOnly?: boolean;
 }
 
 interface GrupNav {
@@ -80,6 +82,7 @@ const GRUP_MENU: GrupNav[] = [
     items: [
       { href: "/penilaian", label: "Penilaian Saya", icon: Users },
       { href: "/penilaian/livescore", label: "Rekap Live Score", icon: BarChart3 },
+      { href: "/penilaian/monitoring", label: "Monitoring Input Asesor", icon: ClipboardCheck, adminOnly: true },
     ],
   },
   {
@@ -90,8 +93,12 @@ const GRUP_MENU: GrupNav[] = [
 ];
 
 function grupUntukRole(role: Role): GrupNav[] {
-  if (adalahAdmin(role)) return GRUP_MENU; // superuser: lihat & uji semua grup
-  return GRUP_MENU.filter((g) => g.role === "umum" || g.role === role);
+  const isAdmin = adalahAdmin(role);
+  const grup = isAdmin ? GRUP_MENU : GRUP_MENU.filter((g) => g.role === "umum" || g.role === role);
+  return grup.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => !i.adminOnly || isAdmin),
+  }));
 }
 
 export function SidebarNav({
@@ -106,6 +113,7 @@ export function SidebarNav({
   const [collapsed, setCollapsed] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
   const [treeLivescoreOpen, setTreeLivescoreOpen] = useState(false);
+  const [treeMonitoringOpen, setTreeMonitoringOpen] = useState(false);
 
   function toggleCollapsed() {
     setCollapsed((prev) => !prev);
@@ -119,6 +127,7 @@ export function SidebarNav({
     ...daftarGrup.flatMap((g) => g.items.map((i) => i.href)),
     ...kegiatanAsesor.map((k) => `/penilaian/kegiatan/${k.id}`),
     ...kegiatanAsesor.map((k) => `/penilaian/livescore/kegiatan/${k.id}`),
+    ...kegiatanAsesor.map((k) => `/penilaian/monitoring/kegiatan/${k.id}`),
   ];
   const hrefAktif = semuaHref
     .filter((href) => pathname === href || pathname.startsWith(href + "/"))
@@ -179,7 +188,9 @@ export function SidebarNav({
                 if (href === "/penilaian") {
                   const isParentActive =
                     pathname === "/penilaian" ||
-                    (pathname.startsWith("/penilaian") && !pathname.startsWith("/penilaian/livescore"));
+                    (pathname.startsWith("/penilaian") &&
+                      !pathname.startsWith("/penilaian/livescore") &&
+                      !pathname.startsWith("/penilaian/monitoring"));
 
                   if (collapsed) {
                     return (
@@ -336,6 +347,104 @@ export function SidebarNav({
                         <div className="ml-4 flex flex-col gap-0.5 border-l border-sidebar-border/60 pl-2">
                           {kegiatanAsesor.map((k) => {
                             const itemHref = `/penilaian/livescore/kegiatan/${k.id}`;
+                            const itemAktif = pathname === itemHref || pathname.startsWith(itemHref + "/");
+                            return (
+                              <Link
+                                key={k.id}
+                                href={itemHref}
+                                className={cn(
+                                  "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors",
+                                  itemAktif
+                                    ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium"
+                                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                                )}
+                                title={k.judul}
+                              >
+                                <Calendar className="size-3.5 shrink-0 opacity-70" />
+                                <span className="truncate">{k.judul}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                // Khusus menu "Monitoring Input Asesor", tampilkan tree Kegiatan di bawahnya
+                if (href === "/penilaian/monitoring") {
+                  const isParentActive =
+                    pathname === "/penilaian/monitoring" ||
+                    pathname.startsWith("/penilaian/monitoring");
+
+                  if (collapsed) {
+                    return (
+                      <Link
+                        key={href}
+                        href={
+                          kegiatanAsesor.length === 1
+                            ? `/penilaian/monitoring/kegiatan/${kegiatanAsesor[0].id}`
+                            : "/penilaian/monitoring"
+                        }
+                        title={label}
+                        className={cn(
+                          "flex h-10 w-full items-center justify-center rounded-md text-sm transition-colors",
+                          isParentActive
+                            ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium"
+                            : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                        )}
+                      >
+                        <Icon className="size-4 shrink-0" />
+                      </Link>
+                    );
+                  }
+
+                  return (
+                    <div key={href} className="flex flex-col gap-1">
+                      <div
+                        className={cn(
+                          "group flex items-center justify-between rounded-md text-sm transition-colors",
+                          isParentActive && !hrefAktif?.startsWith("/penilaian/monitoring/kegiatan/")
+                            ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium"
+                            : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                        )}
+                      >
+                        <Link
+                          href={
+                            kegiatanAsesor.length === 1
+                              ? `/penilaian/monitoring/kegiatan/${kegiatanAsesor[0].id}`
+                              : "/penilaian/monitoring"
+                          }
+                          className="flex flex-1 items-center gap-3 px-3 py-2"
+                        >
+                          <Icon className="size-4 shrink-0" />
+                          <span className="truncate">{label}</span>
+                        </Link>
+                        {kegiatanAsesor.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setTreeMonitoringOpen((prev) => !prev);
+                            }}
+                            className="mr-1.5 rounded p-1 hover:bg-sidebar-accent/50 text-sidebar-foreground/60 transition-transform cursor-pointer"
+                            title={treeMonitoringOpen ? "Ciutkan Kegiatan" : "Buka Kegiatan"}
+                          >
+                            <ChevronDown
+                              className={cn(
+                                "size-3.5 transition-transform duration-200",
+                                !treeMonitoringOpen && "-rotate-90",
+                              )}
+                            />
+                          </button>
+                        )}
+                      </div>
+
+                      {treeMonitoringOpen && kegiatanAsesor.length > 0 && (
+                        <div className="ml-4 flex flex-col gap-0.5 border-l border-sidebar-border/60 pl-2">
+                          {kegiatanAsesor.map((k) => {
+                            const itemHref = `/penilaian/monitoring/kegiatan/${k.id}`;
                             const itemAktif = pathname === itemHref || pathname.startsWith(itemHref + "/");
                             return (
                               <Link

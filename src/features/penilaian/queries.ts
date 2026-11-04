@@ -54,7 +54,7 @@ export async function tugasAsesor(asesorId: string) {
     const submitted = milikTugas.filter((n) => n.status === "submitted").length;
     const statusPengerjaan: "belum" | "draft" | "selesai" =
       totalKompetensi > 0 && submitted === totalKompetensi ? "selesai" : milikTugas.length > 0 ? "draft" : "belum";
-    return { ...p, statusPengerjaan, progres: `${submitted}/${totalKompetensi}` };
+    return { ...p, statusPengerjaan, progres: `${milikTugas.length}/${totalKompetensi}` };
   });
 }
 
@@ -145,7 +145,7 @@ export async function tugasAsesorPerMetode(
       noUrut: p.kegiatanPeserta.noUrut,
       nama: p.kegiatanPeserta.peserta.nama,
       nip: p.kegiatanPeserta.peserta.nip,
-      progres: `${submitted}/${totalKompetensi}`,
+      progres: `${milikTugas.length}/${totalKompetensi}`,
       status,
     };
   });
@@ -386,13 +386,17 @@ export async function daftarKegiatanAsesor(asesorId: string, role?: string): Pro
     entry.totalTugas += 1;
   }
 
-  // Jika admin login dan belum diplot ke kegiatan tertentu, tampilkan semua kegiatan aktif untuk keperluan peninjauan
-  if (isSuperOrAdmin && kegiatanMap.size === 0) {
+  // Jika admin login, tampilkan semua kegiatan agar dapat meninjau & memonitor semua kegiatan
+  if (isSuperOrAdmin) {
     const semua = await db.kegiatan.findMany({
       select: { id: true, judul: true, createdAt: true },
       orderBy: { createdAt: "desc" },
     });
-    return semua.map((s) => ({ id: s.id, judul: s.judul, totalTugas: 0 }));
+    return semua.map((s) => ({
+      id: s.id,
+      judul: s.judul,
+      totalTugas: kegiatanMap.get(s.id)?.totalTugas ?? 0,
+    }));
   }
 
   return [...kegiatanMap.values()]
@@ -561,7 +565,7 @@ export async function tugasAsesorKegiatan(
       metodeId: p.metodeId,
       namaMetode: p.metode.nama,
       statusPengerjaan,
-      progres: `${submitted}/${totalKompetensi}`,
+      progres: `${milikTugas.length}/${totalKompetensi}`,
       submitted,
       totalKompetensi,
     };
@@ -752,7 +756,7 @@ export async function detailPenilaianPeserta(
   );
 
   const statusJabatan = kp.kegiatanJabatan.status;
-  const bisaInput = statusJabatan === "berlangsung";
+  const bisaInput = statusJabatan === "berlangsung" || (isSuperOrAdmin && statusJabatan === "review");
 
   const metodeList: DetailMetodePenilaian[] = penugasanList.map((p) => {
     const cakupanMetode = cakupan
@@ -777,7 +781,7 @@ export async function detailPenilaianPeserta(
       },
       statusPengerjaan,
       sudahSubmit,
-      progres: `${submitted}/${cakupanMetode.length}`,
+      progres: `${penilaianMetode.length}/${cakupanMetode.length}`,
       kompetensiList: cakupanMetode.map((k) => ({
         id: k.id,
         kode: k.kode,
@@ -823,5 +827,254 @@ export async function detailPenilaianPeserta(
     },
     metodeList,
     bisaInput,
+  };
+}
+
+export interface RekapMonitoringAsesor {
+  id: string;
+  nama: string;
+  email: string;
+  totalTugas: number;
+  selesai: number;
+  draft: number;
+  belum: number;
+}
+
+export interface BarisMonitoringPenugasan {
+  penugasanId: string;
+  kegiatanPesertaId: string;
+  noUrut: number | null;
+  namaPeserta: string;
+  nipPeserta: string;
+  jabatanSaatIni: string | null;
+  jabatanId: string;
+  namaJabatan: string;
+  statusJabatan: string;
+  metodeId: number;
+  kodeMetode: string;
+  namaMetode: string;
+  asesorId: string;
+  namaAsesor: string;
+  emailAsesor: string;
+  totalKompetensi: number;
+  terisi: number;
+  submitted: number;
+  statusPengerjaan: "belum" | "draft" | "selesai";
+  waktuTerakhir: string | null;
+}
+
+export interface HasilMonitoringAsesorKegiatan {
+  kegiatan: {
+    id: string;
+    judul: string;
+    tujuan: string | null;
+  };
+  daftarJabatan: { id: string; namaJabatan: string; status: string }[];
+  daftarMetode: { id: number; kode: string; nama: string }[];
+  daftarAsesor: RekapMonitoringAsesor[];
+  barisPenugasan: BarisMonitoringPenugasan[];
+}
+
+/**
+ * Mengambil data monitoring progres penilaian seluruh asesor pada satu Kegiatan (khusus Admin).
+ * Menampilkan seluruh penugasan asesor beserta status pengerjaan per peserta & metode simulasi.
+ */
+export async function monitoringInputAsesorKegiatan(
+  kegiatanId: string,
+): Promise<HasilMonitoringAsesorKegiatan | null> {
+  const kegiatan = await db.kegiatan.findUnique({
+    where: { id: kegiatanId },
+    select: { id: true, judul: true, tujuan: true },
+  });
+  if (!kegiatan) return null;
+
+  const [jabatanList, penugasanList] = await Promise.all([
+    db.kegiatanJabatan.findMany({
+      where: { kegiatanId },
+      select: { id: true, namaJabatan: true, status: true },
+      orderBy: { createdAt: "asc" },
+    }),
+    db.penugasanAsesor.findMany({
+      where: {
+        kegiatanPeserta: {
+          kegiatanJabatan: {
+            kegiatanId,
+          },
+        },
+      },
+      include: {
+        asesor: {
+          select: { id: true, nama: true, email: true },
+        },
+        metode: {
+          select: { id: true, kode: true, nama: true, urutan: true },
+        },
+        kegiatanPeserta: {
+          include: {
+            peserta: {
+              select: {
+                id: true,
+                nama: true,
+                nip: true,
+                jabatanSaatIni: true,
+              },
+            },
+            kegiatanJabatan: {
+              select: {
+                id: true,
+                namaJabatan: true,
+                status: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: [
+        { kegiatanPeserta: { kegiatanJabatan: { namaJabatan: "asc" } } },
+        { kegiatanPeserta: { noUrut: "asc" } },
+        { kegiatanPeserta: { peserta: { nama: "asc" } } },
+        { metode: { urutan: "asc" } },
+      ],
+    }),
+  ]);
+
+  if (penugasanList.length === 0) {
+    return {
+      kegiatan,
+      daftarJabatan: jabatanList,
+      daftarMetode: [],
+      daftarAsesor: [],
+      barisPenugasan: [],
+    };
+  }
+
+  const kegiatanPesertaIds = [...new Set(penugasanList.map((p) => p.kegiatanPesertaId))];
+  const kegiatanJabatanIds = [...new Set(penugasanList.map((p) => p.kegiatanPeserta.kegiatanJabatanId))];
+
+  const [semuaPenilaian, cakupanSemua] = await Promise.all([
+    db.penilaian.findMany({
+      where: {
+        kegiatanPesertaId: { in: kegiatanPesertaIds },
+      },
+      select: {
+        kegiatanPesertaId: true,
+        metodeId: true,
+        dinilaiOlehId: true,
+        status: true,
+        submittedAt: true,
+        updatedAt: true,
+      },
+    }),
+    db.kegiatanJabatanMetodeKompetensi.findMany({
+      where: {
+        kegiatanJabatanId: { in: kegiatanJabatanIds },
+      },
+      select: {
+        kegiatanJabatanId: true,
+        metodeId: true,
+      },
+    }),
+  ]);
+
+  // Pre-compute jumlah kompetensi per (kegiatanJabatanId, metodeId)
+  const totalKompMap = new Map<string, number>();
+  for (const c of cakupanSemua) {
+    const key = `${c.kegiatanJabatanId}:${c.metodeId}`;
+    totalKompMap.set(key, (totalKompMap.get(key) ?? 0) + 1);
+  }
+
+  const metodeMap = new Map<number, { id: number; kode: string; nama: string; urutan: number }>();
+  const asesorMap = new Map<string, RekapMonitoringAsesor>();
+  const barisPenugasan: BarisMonitoringPenugasan[] = [];
+
+  for (const p of penugasanList) {
+    const kj = p.kegiatanPeserta.kegiatanJabatan;
+    const peserta = p.kegiatanPeserta.peserta;
+    const metode = p.metode;
+    const asesor = p.asesor;
+
+    if (!metodeMap.has(metode.id)) {
+      metodeMap.set(metode.id, metode);
+    }
+
+    const totalKompetensi = totalKompMap.get(`${kj.id}:${metode.id}`) ?? 0;
+
+    // Cari penilaian untuk peserta + metode ini
+    const milikTugas = semuaPenilaian.filter(
+      (n) => n.kegiatanPesertaId === p.kegiatanPesertaId && n.metodeId === metode.id,
+    );
+    const terisi = milikTugas.length;
+    const submitted = milikTugas.filter((n) => n.status === "submitted").length;
+
+    const statusPengerjaan: "belum" | "draft" | "selesai" =
+      totalKompetensi > 0 && submitted === totalKompetensi
+        ? "selesai"
+        : terisi > 0
+          ? "draft"
+          : "belum";
+
+    // Cari waktu terakhir update atau submit
+    let waktuTerakhirDate: Date | null = null;
+    for (const n of milikTugas) {
+      const candidate = n.submittedAt ?? n.updatedAt;
+      if (!waktuTerakhirDate || candidate.getTime() > waktuTerakhirDate.getTime()) {
+        waktuTerakhirDate = candidate;
+      }
+    }
+
+    barisPenugasan.push({
+      penugasanId: p.id,
+      kegiatanPesertaId: p.kegiatanPesertaId,
+      noUrut: p.kegiatanPeserta.noUrut,
+      namaPeserta: peserta.nama,
+      nipPeserta: peserta.nip,
+      jabatanSaatIni: peserta.jabatanSaatIni,
+      jabatanId: kj.id,
+      namaJabatan: kj.namaJabatan,
+      statusJabatan: kj.status,
+      metodeId: metode.id,
+      kodeMetode: metode.kode,
+      namaMetode: metode.nama,
+      asesorId: asesor.id,
+      namaAsesor: asesor.nama,
+      emailAsesor: asesor.email,
+      totalKompetensi,
+      terisi,
+      submitted,
+      statusPengerjaan,
+      waktuTerakhir: waktuTerakhirDate ? waktuTerakhirDate.toISOString() : null,
+    });
+
+    let rekapAsesor = asesorMap.get(asesor.id);
+    if (!rekapAsesor) {
+      rekapAsesor = {
+        id: asesor.id,
+        nama: asesor.nama,
+        email: asesor.email,
+        totalTugas: 0,
+        selesai: 0,
+        draft: 0,
+        belum: 0,
+      };
+      asesorMap.set(asesor.id, rekapAsesor);
+    }
+    rekapAsesor.totalTugas += 1;
+    if (statusPengerjaan === "selesai") rekapAsesor.selesai += 1;
+    else if (statusPengerjaan === "draft") rekapAsesor.draft += 1;
+    else rekapAsesor.belum += 1;
+  }
+
+  const daftarMetode = [...metodeMap.values()]
+    .sort((a, b) => a.urutan - b.urutan)
+    .map(({ id, kode, nama }) => ({ id, kode, nama }));
+
+  const daftarAsesor = [...asesorMap.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+
+  return {
+    kegiatan,
+    daftarJabatan: jabatanList,
+    daftarMetode,
+    daftarAsesor,
+    barisPenugasan,
   };
 }

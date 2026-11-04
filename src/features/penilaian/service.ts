@@ -11,18 +11,20 @@ import { SimpanPenilaianSchema } from "@/features/penilaian/schema";
  * dibuka — mis. masih persiapan/plotting), nilai yang dipilih tidak valid
  * untuk kompetensi/Target Jabatan ini, atau sudah disubmit.
  */
-export async function simpanPenilaian(input: unknown, actorId: string) {
+export async function simpanPenilaian(input: unknown, actorId: string, actorRole?: string) {
   const data = SimpanPenilaianSchema.parse(input);
+  const isSuperOrAdmin = actorRole === "admin" || actorRole === "super_admin";
 
   const penugasan = await db.penugasanAsesor.findUniqueOrThrow({
     where: { id: data.penugasanId },
     include: { kegiatanPeserta: { include: { kegiatanJabatan: true } } },
   });
-  if (penugasan.asesorId !== actorId) {
+  if (!isSuperOrAdmin && penugasan.asesorId !== actorId) {
     throw new Error("Anda tidak ditugaskan untuk menilai peserta ini");
   }
   const statusJabatan = penugasan.kegiatanPeserta.kegiatanJabatan.status;
-  if (statusJabatan !== "berlangsung") {
+  const bolehEdit = statusJabatan === "berlangsung" || (isSuperOrAdmin && statusJabatan === "review");
+  if (!bolehEdit) {
     throw new Error(
       statusJabatan === "final"
         ? "Target Jabatan ini sudah final — penilaian tidak lagi dapat diubah"
@@ -58,12 +60,12 @@ export async function simpanPenilaian(input: unknown, actorId: string) {
       indikator: data.indikator,
       skalaNilaiOpsiId: opsi.id,
       skor: opsi.skor,
-      dinilaiOlehId: actorId,
+      dinilaiOlehId: penugasan.asesorId,
       status: "draft",
     },
     create: {
       ...kunci,
-      dinilaiOlehId: actorId,
+      dinilaiOlehId: penugasan.asesorId,
       evidence: data.evidence,
       indikator: data.indikator,
       skalaNilaiOpsiId: opsi.id,
@@ -74,16 +76,19 @@ export async function simpanPenilaian(input: unknown, actorId: string) {
 }
 
 /** Submit seluruh penilaian satu tugas (peserta+metode) sekaligus — mengunci. */
-export async function submitPenilaian(penugasanId: string, actorId: string) {
+export async function submitPenilaian(penugasanId: string, actorId: string, actorRole?: string) {
+  const isSuperOrAdmin = actorRole === "admin" || actorRole === "super_admin";
+
   const penugasan = await db.penugasanAsesor.findUniqueOrThrow({
     where: { id: penugasanId },
     include: { kegiatanPeserta: { include: { kegiatanJabatan: true } } },
   });
-  if (penugasan.asesorId !== actorId) {
+  if (!isSuperOrAdmin && penugasan.asesorId !== actorId) {
     throw new Error("Anda tidak ditugaskan untuk menilai peserta ini");
   }
   const statusJabatan = penugasan.kegiatanPeserta.kegiatanJabatan.status;
-  if (statusJabatan !== "berlangsung") {
+  const bolehSubmit = statusJabatan === "berlangsung" || (isSuperOrAdmin && statusJabatan === "review");
+  if (!bolehSubmit) {
     throw new Error(
       statusJabatan === "final"
         ? "Target Jabatan ini sudah final — penilaian tidak lagi dapat disubmit"

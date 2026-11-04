@@ -20,6 +20,8 @@ import { DialogEditPeserta } from "@/features/peserta/components/dialog-edit-pes
 import { DialogHapusPeserta } from "@/features/peserta/components/dialog-hapus-peserta";
 import { daftarKompetensiAktif, daftarMetode } from "@/features/master/queries";
 import { pengaturanTerkunci } from "@/features/kegiatan/service";
+import { sesiAktifView } from "@/features/auth/peran-aktif";
+import { adalahAdmin } from "@/lib/types";
 
 export default async function RingkasanJabatanPage({
   params,
@@ -37,11 +39,12 @@ export default async function RingkasanJabatanPage({
   const arah = sp.arah === "desc" ? "desc" : "asc";
   const halaman = Math.max(1, Number(sp.halaman) || 1);
 
-  const [pesertaPaged, metodeSemua, kompetensiAktif, metodeKompetensiAwal] = await Promise.all([
+  const [pesertaPaged, metodeSemua, kompetensiAktif, metodeKompetensiAwal, sesi] = await Promise.all([
     daftarPesertaKegiatanPaged(jabatan.id, { cari: sp.cari, urutkan, arah, halaman }),
     daftarMetode(),
     daftarKompetensiAktif(),
     metodeKompetensiJabatan(jabatan.id),
+    sesiAktifView(),
   ]);
   const { data: peserta, totalHalaman } = pesertaPaged;
   const buatHrefPeserta = (override: Record<string, string | number | undefined>) => ubahQuery(sp, override);
@@ -69,6 +72,7 @@ export default async function RingkasanJabatanPage({
   ];
   const terkunci = pengaturanTerkunci(jabatan.status);
   const statusReviewAtauFinal = jabatan.status === "review" || jabatan.status === "final";
+  const pesertaTerkunci = !adalahAdmin(sesi.role) || statusReviewAtauFinal;
 
   return (
     <div className="flex flex-col gap-6">
@@ -145,8 +149,8 @@ export default async function RingkasanJabatanPage({
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Peserta</CardTitle>
           <div className="flex items-center gap-2">
-            <DialogImportPeserta kegiatanId={id} kegiatanJabatanId={jabatan.id} disabled={terkunci} />
-            <DialogTambahPeserta kegiatanId={id} kegiatanJabatanId={jabatan.id} disabled={terkunci} />
+            <DialogImportPeserta kegiatanId={id} kegiatanJabatanId={jabatan.id} disabled={pesertaTerkunci} />
+            <DialogTambahPeserta kegiatanId={id} kegiatanJabatanId={jabatan.id} disabled={pesertaTerkunci} />
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -216,14 +220,14 @@ export default async function RingkasanJabatanPage({
                             kegiatanId={id}
                             kegiatanJabatanId={jabatan.id}
                             peserta={kp.peserta}
-                            terkunci={terkunci}
+                            terkunci={pesertaTerkunci}
                           />
                           <DialogHapusPeserta
                             kegiatanId={id}
                             kegiatanJabatanId={jabatan.id}
                             kegiatanPesertaId={kp.id}
                             namaPeserta={kp.peserta.nama}
-                            terkunci={terkunci}
+                            terkunci={pesertaTerkunci}
                           />
                         </div>
                       </TableCell>

@@ -13,6 +13,7 @@ import { kegiatanJabatanById, metodeAsesorJabatan } from "@/features/kegiatan-ja
 import { daftarAsesor, daftarPlottingPaged, type StatusPlotting, type UrutkanPlotting } from "@/features/penugasan/queries";
 import { SelectAsesor } from "@/features/penugasan/components/select-asesor";
 import { DialogImportPlotting } from "@/features/penugasan/components/dialog-import-plotting";
+import { DialogPlottingOtomatis } from "@/features/penugasan/components/dialog-plotting-otomatis";
 
 const FILTER_STATUS: { value: StatusPlotting | undefined; label: string }[] = [
   { value: undefined, label: "Semua" },
@@ -41,7 +42,7 @@ export default async function PlottingPage({
   ]);
   const statusTerkunci = jabatan?.status === "review" || jabatan?.status === "final";
   const metodeIds = metode.map((m) => m.id);
-  const { data: peserta, total, totalHalaman } = await daftarPlottingPaged(jabatanId, metodeIds, {
+  const { data: peserta, semuaPeserta, totalHalaman } = await daftarPlottingPaged(jabatanId, metodeIds, {
     cari: sp.cari,
     status,
     urutkan,
@@ -50,12 +51,20 @@ export default async function PlottingPage({
   });
   const buatHref = (override: Record<string, string | number | undefined>) => ubahQuery(sp, override);
 
-  const belumAdaPeserta = total === 0 && !sp.cari && !status;
+  const belumAdaPeserta = semuaPeserta.length === 0;
 
   return (
     <div className="flex flex-col gap-6">
       {!belumAdaPeserta && metode.length > 0 && asesor.length > 0 && (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogPlottingOtomatis
+            kegiatanId={id}
+            kegiatanJabatanId={jabatanId}
+            peserta={semuaPeserta}
+            metode={metode}
+            asesor={asesor}
+            disabled={statusTerkunci}
+          />
           <DialogImportPlotting kegiatanId={id} kegiatanJabatanId={jabatanId} disabled={statusTerkunci} />
         </div>
       )}

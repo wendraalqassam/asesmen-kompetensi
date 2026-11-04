@@ -19,6 +19,7 @@ export const RUTE_TERPROTEKSI: { prefix: string; roles: Role[] }[] = [
   { prefix: "/kamus-kompetensi", roles: SEMUA_ROLE },
   { prefix: "/panduan", roles: SEMUA_ROLE },
   { prefix: "/kegiatan", roles: ["admin", "pimpinan"] },
+  { prefix: "/penilaian/monitoring", roles: ["admin"] },
   { prefix: "/penilaian", roles: ["asesor"] },
   { prefix: "/tanda-tangan", roles: ["pimpinan"] },
   { prefix: "/master", roles: ["admin"] },

@@ -13,11 +13,11 @@ export async function simpanPenilaianAction(input: {
   indikator: string;
   skalaNilaiOpsiId: string;
 }): Promise<HasilAksi> {
-  const { id: actorId } = await sesiAktif();
+  const { id: actorId, role } = await sesiAktif();
   if (!actorId) return { ok: false, error: "Sesi tidak valid — silakan masuk kembali" };
 
   try {
-    await simpanPenilaian(input, actorId);
+    await simpanPenilaian(input, actorId, role);
   } catch (err) {
     const pesan = err instanceof ZodError ? err.issues[0]?.message : err instanceof Error ? err.message : undefined;
     return { ok: false, error: pesan ?? "Gagal menyimpan penilaian" };
@@ -28,11 +28,11 @@ export async function simpanPenilaianAction(input: {
 }
 
 export async function submitPenilaianAction(penugasanId: string): Promise<HasilAksi> {
-  const { id: actorId } = await sesiAktif();
+  const { id: actorId, role } = await sesiAktif();
   if (!actorId) return { ok: false, error: "Sesi tidak valid — silakan masuk kembali" };
 
   try {
-    await submitPenilaian(penugasanId, actorId);
+    await submitPenilaian(penugasanId, actorId, role);
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Gagal submit penilaian" };
   }

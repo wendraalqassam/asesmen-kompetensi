@@ -107,7 +107,7 @@ export function DaftarPesertaKegiatanView({ kegiatan, daftarJabatan, daftarMetod
       </div>
 
       {/* Kartu Tabel Terpadu dengan Toolbar Header */}
-      <Card>
+      <Card className="py-0 gap-0">
         {/* Toolbar Filter Satu Baris Terpadu */}
         <div className="flex flex-col gap-3 p-4 sm:p-5 border-b">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">

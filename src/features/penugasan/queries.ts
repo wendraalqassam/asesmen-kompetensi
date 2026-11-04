@@ -37,6 +37,13 @@ export interface OpsiPlotting {
   ukuranHalaman?: number;
 }
 
+export interface PesertaPlottingRingkas {
+  kegiatanPesertaId: string;
+  noUrut: number | null;
+  nama: string;
+  nip: string;
+}
+
 /**
  * Peserta + status plotting-nya (siapa asesor tiap metode, dan apakah SEMUA
  * metode sudah terisi) satu Target Jabatan — dihitung di memori (bukan query
@@ -49,11 +56,18 @@ export async function daftarPlottingPaged(
   kegiatanJabatanId: string,
   metodeIds: number[],
   opsi: OpsiPlotting,
-): Promise<{ data: BarisPlotting[]; total: number; totalHalaman: number }> {
+): Promise<{ data: BarisPlotting[]; semuaPeserta: PesertaPlottingRingkas[]; total: number; totalHalaman: number }> {
   const [pesertaList, penugasan] = await Promise.all([
     db.kegiatanPeserta.findMany({ where: { kegiatanJabatanId }, include: { peserta: true }, orderBy: { noUrut: "asc" } }),
     penugasanKegiatan(kegiatanJabatanId),
   ]);
+
+  const semuaPeserta: PesertaPlottingRingkas[] = pesertaList.map((kp) => ({
+    kegiatanPesertaId: kp.id,
+    noUrut: kp.noUrut,
+    nama: kp.peserta.nama,
+    nip: kp.peserta.nip,
+  }));
 
   const petaPenugasan = new Map<string, { id: string; nama: string }>();
   for (const p of penugasan) petaPenugasan.set(`${p.kegiatanPesertaId}:${p.metodeId}`, { id: p.asesorId, nama: p.asesor.nama });
@@ -99,6 +113,7 @@ export async function daftarPlottingPaged(
   const mulai = (opsi.halaman - 1) * ukuranHalaman;
   return {
     data: baris.slice(mulai, mulai + ukuranHalaman),
+    semuaPeserta,
     total,
     totalHalaman: Math.max(1, Math.ceil(total / ukuranHalaman)),
   };

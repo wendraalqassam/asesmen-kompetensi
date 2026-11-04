@@ -1,7 +1,16 @@
 import ExcelJS from "exceljs";
 import { db } from "@/server/db";
+import type { StatusKegiatan } from "@/generated/prisma/client";
 import { ImportPesertaBanyakSchema, TambahPesertaSchema, type TambahPesertaInput } from "@/features/peserta/schema";
-import { pengaturanTerkunci } from "@/features/kegiatan/service";
+
+/**
+ * Penambahan / perubahan peserta masih diizinkan untuk Admin & Super Admin
+ * selama kegiatan berstatus draft, persiapan, maupun berlangsung.
+ * Dikunci begitu kegiatan ditutup ke tahap Review atau Final.
+ */
+function pesertaTerkunci(status: StatusKegiatan): boolean {
+  return status === "review" || status === "final";
+}
 
 /**
  * Daftarkan peserta ke satu Target Jabatan. Peserta (master, per NIP) dibuat
@@ -15,7 +24,7 @@ import { pengaturanTerkunci } from "@/features/kegiatan/service";
 export async function tambahPesertaKeKegiatan(kegiatanJabatanId: string, input: unknown, actorId: string | null) {
   const data = TambahPesertaSchema.parse(input);
   const jabatan = await db.kegiatanJabatan.findUniqueOrThrow({ where: { id: kegiatanJabatanId } });
-  if (pengaturanTerkunci(jabatan.status)) {
+  if (pesertaTerkunci(jabatan.status)) {
     throw new Error(`Peserta tidak dapat ditambahkan karena status kegiatan sudah tahap ${jabatan.status}`);
   }
 
@@ -87,8 +96,8 @@ export async function tambahPesertaKeKegiatan(kegiatanJabatanId: string, input: 
  */
 export async function ubahPeserta(kegiatanJabatanId: string, pesertaId: string, input: unknown, actorId: string | null) {
   const jabatan = await db.kegiatanJabatan.findUniqueOrThrow({ where: { id: kegiatanJabatanId } });
-  if (pengaturanTerkunci(jabatan.status)) {
-    throw new Error("Peserta tidak bisa diubah lagi karena Target Jabatan ini sudah mulai berlangsung");
+  if (pesertaTerkunci(jabatan.status)) {
+    throw new Error(`Peserta tidak bisa diubah lagi karena Target Jabatan ini sudah tahap ${jabatan.status}`);
   }
 
   const data = TambahPesertaSchema.parse(input);
@@ -136,8 +145,8 @@ export async function hapusPesertaDariJabatan(kegiatanPesertaId: string, actorId
     where: { id: kegiatanPesertaId },
     include: { peserta: true, hasil: true, kegiatanJabatan: true },
   });
-  if (pengaturanTerkunci(kp.kegiatanJabatan.status)) {
-    throw new Error("Peserta tidak bisa dihapus lagi karena Target Jabatan ini sudah mulai berlangsung");
+  if (pesertaTerkunci(kp.kegiatanJabatan.status)) {
+    throw new Error(`Peserta tidak bisa dihapus lagi karena Target Jabatan ini sudah tahap ${kp.kegiatanJabatan.status}`);
   }
   if (kp.hasil) {
     throw new Error("Peserta ini sudah difinalisasi — tidak bisa dihapus dari Target Jabatan ini");
@@ -396,7 +405,7 @@ export async function importPesertaBanyak(
 ): Promise<HasilImportBanyak> {
   const data = ImportPesertaBanyakSchema.parse(input);
   const jabatan = await db.kegiatanJabatan.findUniqueOrThrow({ where: { id: kegiatanJabatanId } });
-  if (pengaturanTerkunci(jabatan.status)) {
+  if (pesertaTerkunci(jabatan.status)) {
     throw new Error(`Import peserta tidak dapat dilakukan karena status kegiatan sudah tahap ${jabatan.status}`);
   }
 
