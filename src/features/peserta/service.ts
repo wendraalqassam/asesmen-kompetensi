@@ -168,8 +168,8 @@ export async function hapusPesertaDariJabatan(kegiatanPesertaId: string, actorId
 // ===== Import massal via Excel =====
 
 const KOLOM_TEMPLATE = [
+  "Nama Peserta",
   "NIP",
-  "Nama",
   "Jabatan Saat Ini",
   "Jabatan Target",
   "Pangkat/Golongan",
@@ -199,13 +199,13 @@ export async function templateImportPesertaBuffer() {
   const ws = wb.addWorksheet("Import Peserta");
 
   ws.addRow([...KOLOM_TEMPLATE]).font = { bold: true };
-  ws.getColumn(1).numFmt = "@"; // paksa kolom NIP jadi format Teks — cegah presisi 18 digit rusak jadi angka
+  ws.getColumn(2).numFmt = "@"; // paksa kolom NIP (kolom ke-2) jadi format Teks — cegah presisi 18 digit rusak jadi angka
   ws.columns.forEach((col) => {
     col.width = 24;
   });
   ws.addRow([
-    "198101122002122002",
     "Contoh Nama Asesi",
+    "198101122002122002",
     "Pustakawan Ahli Madya",
     "Asesor SDM Aparatur Ahli Madya",
     "Pembina Tk. I / (IV/b)",
@@ -282,11 +282,17 @@ export async function previewImportPeserta(kegiatanJabatanId: string, buffer: Bu
     unitOrganisasiInduk?: string;
   }
 
+  // Deteksi urutan kolom Nama Peserta dan NIP pada baris header (default: 1=Nama Peserta, 2=NIP; tetap kompatibel dgn file lama 1=NIP, 2=Nama)
+  const header1 = (selTeks(ws.getRow(1).getCell(1)) ?? "").toLowerCase();
+  const nipDiKolom1 = header1 === "nip";
+  const colNama = nipDiKolom1 ? 2 : 1;
+  const colNip = nipDiKolom1 ? 1 : 2;
+
   const barisMentah: BarisMentah[] = [];
   ws.eachRow((row, nomorBaris) => {
     if (nomorBaris === 1) return; // baris 1 = header
-    const nip = selTeks(row.getCell(1));
-    const nama = selTeks(row.getCell(2));
+    const nama = selTeks(row.getCell(colNama));
+    const nip = selTeks(row.getCell(colNip));
     if (!nip && !nama) return; // baris kosong, lewati
 
     const jk = selJenisKelamin(row.getCell(7));

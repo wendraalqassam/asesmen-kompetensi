@@ -25,8 +25,8 @@ export default async function RekapPage({
   const jabatan = await kegiatanJabatanById(jabatanId); // di-cache — sudah diambil layout
   if (!jabatan) notFound();
 
-  const urutkan = sp.urutkan as UrutkanRekap | undefined;
-  const arah = sp.arah === "desc" ? "desc" : "asc";
+  const urutkan = (sp.urutkan as UrutkanRekap | undefined) ?? "jpm";
+  const arah = sp.arah === "asc" ? "asc" : "desc";
   const halaman = Math.max(1, Number(sp.halaman) || 1);
 
   const rekapSemua = await rekapKegiatanJabatan(jabatanId);
@@ -75,10 +75,11 @@ export default async function RekapPage({
                 <>
                   <TabelRekap
                     rekap={rekap}
+                    mulaiNomor={(halaman - 1) * 10 + 1}
                     sort={{
                       urutkanAktif: urutkan,
                       arahAktif: arah,
-                      buatHref: (f, a) => buatHref({ urutkan: f, arah: a, halaman: undefined }),
+                      searchParams: sp,
                     }}
                   />
                   <PaginationNav halaman={halaman} totalHalaman={totalHalaman} buatHref={(h) => buatHref({ halaman: h })} />

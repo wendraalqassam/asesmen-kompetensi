@@ -122,7 +122,7 @@ export async function templatePlottingAsesorBuffer(kegiatanJabatanId: string): P
   // Sheet 1: Plotting Asesor
   const ws = wb.addWorksheet("Plotting Asesor");
 
-  const header = ["No", "NIP", "Nama Peserta", ...metode.map((m) => m.nama)];
+  const header = ["No", "Nama Peserta", "NIP", ...metode.map((m) => m.nama)];
   const headerRow = ws.addRow(header);
   headerRow.font = { bold: true };
   headerRow.height = 24;
@@ -130,9 +130,9 @@ export async function templatePlottingAsesorBuffer(kegiatanJabatanId: string): P
 
   ws.getColumn(1).width = 8;
   ws.getColumn(1).alignment = { horizontal: "center" };
-  ws.getColumn(2).width = 24;
-  ws.getColumn(2).numFmt = "@"; // Format teks untuk NIP agar tidak terpotong
-  ws.getColumn(3).width = 32;
+  ws.getColumn(2).width = 32;
+  ws.getColumn(3).width = 24;
+  ws.getColumn(3).numFmt = "@"; // Format teks untuk NIP agar tidak terpotong
 
   metode.forEach((_, idx) => {
     const col = ws.getColumn(4 + idx);
@@ -143,8 +143,8 @@ export async function templatePlottingAsesorBuffer(kegiatanJabatanId: string): P
     const kp = peserta[i];
     const baris = [
       kp.noUrut ?? i + 1,
-      kp.peserta.nip,
       kp.peserta.nama,
+      kp.peserta.nip,
       ...metode.map((m) => petaPenugasan.get(`${kp.id}:${m.id}`) ?? ""),
     ];
     ws.addRow(baris);

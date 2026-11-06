@@ -88,7 +88,7 @@ export async function rekapKegiatanJabatan(kegiatanJabatanId: string): Promise<B
   }));
 }
 
-export type UrutkanRekap = "nama" | "totalSkor" | "jpm" | "rekomendasi";
+export type UrutkanRekap = "nama" | "totalSkor" | "jpm" | "rekomendasi" | "kelengkapan" | `komp:${string}`;
 
 const RANK_REKOMENDASI: Record<Rekomendasi, number> = {
   KURANG_MEMENUHI_SYARAT: 0,
@@ -102,6 +102,50 @@ export interface OpsiFilterRekap {
   arah?: "asc" | "desc";
   halaman: number;
   ukuranHalaman?: number;
+}
+
+export function urutkanBarisRekap(
+  rekap: BarisRekap[],
+  urutkan: UrutkanRekap = "jpm",
+  arah: "asc" | "desc" = "desc",
+): BarisRekap[] {
+  const dir = arah === "desc" ? -1 : 1;
+  return [...rekap].sort((a, b) => {
+    if (urutkan === "nama") {
+      return a.nama.localeCompare(b.nama, "id") * dir;
+    }
+    if (urutkan === "rekomendasi") {
+      const ra = a.lengkap && a.rekomendasi ? RANK_REKOMENDASI[a.rekomendasi] : -1;
+      const rb = b.lengkap && b.rekomendasi ? RANK_REKOMENDASI[b.rekomendasi] : -1;
+      if (ra !== rb) return (ra - rb) * dir;
+      return a.nama.localeCompare(b.nama, "id");
+    }
+    if (urutkan === "kelengkapan") {
+      const ka = a.lengkap ? 2 : a.perKompetensi.some((k) => k.capaian > 0) ? 1 : 0;
+      const kb = b.lengkap ? 2 : b.perKompetensi.some((k) => k.capaian > 0) ? 1 : 0;
+      if (ka !== kb) return (ka - kb) * dir;
+      return a.nama.localeCompare(b.nama, "id");
+    }
+    if (urutkan.startsWith("komp:")) {
+      const kode = urutkan.slice(5);
+      const va = a.perKompetensi.find((k) => k.kode === kode)?.capaian ?? 0;
+      const vb = b.perKompetensi.find((k) => k.kode === kode)?.capaian ?? 0;
+      if (va !== vb) return (va - vb) * dir;
+      return a.nama.localeCompare(b.nama, "id");
+    }
+
+    const va = urutkan === "totalSkor" ? a.totalSkor : a.jpm;
+    const vb = urutkan === "totalSkor" ? b.totalSkor : b.jpm;
+    if (va === null && vb === null) return a.nama.localeCompare(b.nama, "id");
+    if (va === null) return 1; // nilai kosong selalu di bawah, apapun arahnya
+    if (vb === null) return -1;
+    if (va !== vb) return (va - vb) * dir;
+    // Tie-breaker: totalSkor lalu nama
+    const sa = a.totalSkor ?? 0;
+    const sb = b.totalSkor ?? 0;
+    if (sa !== sb) return (sa - sb) * dir;
+    return a.nama.localeCompare(b.nama, "id");
+  });
 }
 
 /**
@@ -120,24 +164,9 @@ export function terapkanFilterRekap(rekap: BarisRekap[], opsi: OpsiFilterRekap) 
     hasil = hasil.filter((r) => r.nama.toLowerCase().includes(q));
   }
 
-  if (opsi.urutkan) {
-    const arah = opsi.arah === "desc" ? -1 : 1;
-    const { urutkan } = opsi;
-    hasil = [...hasil].sort((a, b) => {
-      if (urutkan === "nama") return a.nama.localeCompare(b.nama) * arah;
-      if (urutkan === "rekomendasi") {
-        const ra = a.rekomendasi ? RANK_REKOMENDASI[a.rekomendasi] : -1;
-        const rb = b.rekomendasi ? RANK_REKOMENDASI[b.rekomendasi] : -1;
-        return (ra - rb) * arah;
-      }
-      const va = a[urutkan];
-      const vb = b[urutkan];
-      if (va === null && vb === null) return 0;
-      if (va === null) return 1; // nilai kosong selalu di bawah, apapun arahnya
-      if (vb === null) return -1;
-      return (va - vb) * arah;
-    });
-  }
+  const urutkan = opsi.urutkan ?? "jpm";
+  const arah = opsi.arah ?? "desc";
+  hasil = urutkanBarisRekap(hasil, urutkan, arah);
 
   const total = hasil.length;
   const ukuranHalaman = opsi.ukuranHalaman ?? 10;

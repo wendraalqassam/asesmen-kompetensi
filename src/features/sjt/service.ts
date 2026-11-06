@@ -103,15 +103,17 @@ export async function templateImportSkorSjtBuffer(kegiatanJabatanId: string) {
   wb.created = new Date();
   const ws = wb.addWorksheet("Input SJT");
 
-  ws.addRow(["NIP", "Nama", ...kompetensi.map((k) => k.kode)]).font = { bold: true };
-  ws.getColumn(1).numFmt = "@"; // paksa kolom NIP jadi format Teks — cegah presisi 18 digit rusak jadi angka
-  ws.columns.forEach((col) => {
-    col.width = 20;
+  ws.addRow(["Nama Peserta", "NIP", ...kompetensi.map((k) => k.kode)]).font = { bold: true };
+  ws.getColumn(1).width = 28;
+  ws.getColumn(2).numFmt = "@"; // paksa kolom NIP jadi format Teks — cegah presisi 18 digit rusak jadi angka
+  ws.getColumn(2).width = 22;
+  kompetensi.forEach((_, idx) => {
+    ws.getColumn(3 + idx).width = 16;
   });
 
   for (const kp of peserta) {
     const skorPeserta = skorMap.get(kp.id) ?? {};
-    ws.addRow([kp.peserta.nip, kp.peserta.nama, ...kompetensi.map((k) => skorPeserta[k.id] ?? null)]);
+    ws.addRow([kp.peserta.nama, kp.peserta.nip, ...kompetensi.map((k) => skorPeserta[k.id] ?? null)]);
   }
 
   return Buffer.from(await wb.xlsx.writeBuffer());
@@ -166,9 +168,15 @@ export async function previewImportSkorSjt(kegiatanJabatanId: string, buffer: Bu
   const ws = wb.worksheets[0];
   if (!ws) throw new Error("File Excel tidak punya sheet apa pun");
 
+  // Deteksi urutan kolom: template baru (1 = Nama Peserta, 2 = NIP) atau template lama (1 = NIP, 2 = Nama)
+  const h1 = (selTeks(ws.getRow(1).getCell(1)) ?? "").toLowerCase();
+  const nipDiKolom1 = h1 === "nip";
+  const colNama = nipDiKolom1 ? 2 : 1;
+  const colNip = nipDiKolom1 ? 1 : 2;
+
   const kolomKompetensi: { kolom: number; kompetensiId: number; kode: string }[] = [];
   ws.getRow(1).eachCell((cell, kolomKe) => {
-    if (kolomKe <= 2) return; // 1=NIP, 2=Nama
+    if (kolomKe <= 2) return; // 1 & 2 = Nama Peserta & NIP
     const kode = selTeks(cell);
     const k = kode ? kompetensiPerKode.get(kode) : undefined;
     if (k) kolomKompetensi.push({ kolom: kolomKe, kompetensiId: k.id, kode: k.kode });
@@ -186,8 +194,8 @@ export async function previewImportSkorSjt(kegiatanJabatanId: string, buffer: Bu
   const barisMentah: BarisMentah[] = [];
   ws.eachRow((row, nomorBaris) => {
     if (nomorBaris === 1) return; // baris 1 = header
-    const nip = selTeks(row.getCell(1));
-    const nama = selTeks(row.getCell(2));
+    const nama = selTeks(row.getCell(colNama));
+    const nip = selTeks(row.getCell(colNip));
     if (!nip && !nama) return; // baris kosong, lewati
 
     const skor = kolomKompetensi

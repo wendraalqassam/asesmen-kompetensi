@@ -174,8 +174,8 @@ export function DialogImportPeserta({
                     <TableHead className="w-8 pl-4">
                       <Checkbox checked={semuaTercentang} onCheckedChange={(v) => toggleSemua(v === true)} />
                     </TableHead>
+                    <TableHead>Nama Peserta</TableHead>
                     <TableHead>NIP</TableHead>
-                    <TableHead>Nama</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="pr-4">Keterangan</TableHead>
                   </TableRow>
@@ -191,8 +191,8 @@ export function DialogImportPeserta({
                           />
                         )}
                       </TableCell>
+                      <TableCell className="font-medium">{b.nama || "-"}</TableCell>
                       <TableCell className="font-mono text-xs">{b.nip || "-"}</TableCell>
-                      <TableCell>{b.nama || "-"}</TableCell>
                       <TableCell>
                         <Badge variant={VARIAN_STATUS[b.status]}>{LABEL_STATUS[b.status]}</Badge>
                       </TableCell>

@@ -167,7 +167,7 @@ export function DialogImportSjt({
               </a>
             </Button>
             <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-              <li>Template sudah terisi NIP &amp; Nama seluruh peserta Target Jabatan ini, plus skor yang sudah ada sebelumnya (kalau ada).</li>
+              <li>Template sudah terisi Nama Peserta &amp; NIP seluruh peserta Target Jabatan ini, plus skor yang sudah ada sebelumnya (kalau ada).</li>
               <li>Tinggal lengkapi/perbaiki kolom kompetensi (kode di header) — kosongkan sel yang belum ada nilainya.</li>
               <li>Kolom NIP wajib berformat Teks di Excel (jangan Angka), supaya tidak terpotong/berubah otomatis.</li>
               <li>Skor kompetensi harus angka 0–5. Baris dengan NIP yang tidak terdaftar akan ditandai error saat pratinjau.</li>
@@ -211,8 +211,8 @@ export function DialogImportSjt({
                     <TableHead className="w-8 pl-4">
                       <Checkbox checked={semuaTercentang} onCheckedChange={(v) => toggleSemua(v === true)} />
                     </TableHead>
+                    <TableHead>Nama Peserta</TableHead>
                     <TableHead>NIP</TableHead>
-                    <TableHead>Nama</TableHead>
                     <TableHead>Skor</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="pr-4">Keterangan</TableHead>
@@ -229,8 +229,8 @@ export function DialogImportSjt({
                           />
                         )}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{b.nip || "-"}</TableCell>
                       <TableCell>{b.nama || "-"}</TableCell>
+                      <TableCell className="font-mono text-xs">{b.nip || "-"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {b.skorTampil.length > 0 ? b.skorTampil.map((s) => `${s.kode}:${s.nilai}`).join(", ") : "-"}
                       </TableCell>

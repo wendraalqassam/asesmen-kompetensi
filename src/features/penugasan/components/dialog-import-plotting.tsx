@@ -228,8 +228,8 @@ export function DialogImportPlotting({
                     <TableHead className="w-8 pl-4">
                       <Checkbox checked={semuaTercentang} onCheckedChange={(v) => toggleSemua(v === true)} />
                     </TableHead>
-                    <TableHead>NIP</TableHead>
                     <TableHead>Nama Peserta</TableHead>
+                    <TableHead>NIP</TableHead>
                     <TableHead>Plotting Metode &amp; Asesor</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="pr-4">Keterangan</TableHead>
@@ -246,8 +246,8 @@ export function DialogImportPlotting({
                           />
                         )}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{b.nip || "-"}</TableCell>
                       <TableCell className="font-medium text-xs">{b.nama || "-"}</TableCell>
+                      <TableCell className="font-mono text-xs">{b.nip || "-"}</TableCell>
                       <TableCell className="text-xs">
                         {b.plotting.length > 0 ? (
                           <div className="flex flex-col gap-0.5">
