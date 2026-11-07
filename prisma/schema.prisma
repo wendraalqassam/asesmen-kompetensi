@@ -394,6 +394,10 @@ model Peserta {
   pendidikanTerakhir  String?       @map("pendidikan_terakhir")
   jenisKelamin        JenisKelamin? @map("jenis_kelamin")
   unitOrganisasiInduk String?       @map("unit_organisasi_induk")
+  drhObjectKey        String?       @map("drh_object_key")
+  drhNamaFile         String?       @map("drh_nama_file")
+  saciObjectKey       String?       @map("saci_object_key")
+  saciNamaFile        String?       @map("saci_nama_file")
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
 
   kegiatan KegiatanPeserta[]

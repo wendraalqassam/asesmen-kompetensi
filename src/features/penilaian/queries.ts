@@ -656,6 +656,10 @@ export interface HasilDetailPenilaianPeserta {
       pendidikanTerakhir: string | null;
       jenisKelamin: string | null;
       instansi: string | null;
+      drhObjectKey: string | null;
+      drhNamaFile: string | null;
+      saciObjectKey: string | null;
+      saciNamaFile: string | null;
     };
     kegiatanJabatan: {
       id: string;
@@ -813,6 +817,10 @@ export async function detailPenilaianPeserta(
         pendidikanTerakhir: kp.peserta.pendidikanTerakhir,
         jenisKelamin: kp.peserta.jenisKelamin,
         instansi: kp.peserta.unitKerja ?? kp.peserta.unitOrganisasiInduk,
+        drhObjectKey: kp.peserta.drhObjectKey,
+        drhNamaFile: kp.peserta.drhNamaFile,
+        saciObjectKey: kp.peserta.saciObjectKey,
+        saciNamaFile: kp.peserta.saciNamaFile,
       },
       kegiatanJabatan: {
         id: kp.kegiatanJabatan.id,

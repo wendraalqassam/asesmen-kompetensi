@@ -7,6 +7,7 @@ export const PREFIX = {
   imports: "imports",
   exports: "exports",
   dokumenResmi: "dokumen-resmi",
+  dokumenPeserta: "dokumen-peserta",
 } as const;
 
 export const minio = new Client({

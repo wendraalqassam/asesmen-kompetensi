@@ -1,7 +1,73 @@
 import ExcelJS from "exceljs";
 import { db } from "@/server/db";
+import { minio, BUCKET, objectKey } from "@/server/minio";
 import type { StatusKegiatan } from "@/generated/prisma/client";
 import { ImportPesertaBanyakSchema, TambahPesertaSchema, type TambahPesertaInput } from "@/features/peserta/schema";
+
+const MIME_PDF = "application/pdf";
+const MAX_UKURAN_PDF = 20 * 1024 * 1024; // 20 MB
+
+export type JenisDokumenPeserta = "drh" | "saci";
+
+export interface InputDokumenPeserta {
+  drhBuffer?: Buffer;
+  saciBuffer?: Buffer;
+}
+
+/**
+ * Bersihkan karakter ilegal pada nama file tanpa menghilangkan spasi antar kata,
+ * sehingga format akhir persis "DRH_Jabatan Target_Nama Peserta.pdf" dan "SACI_Jabatan Target_Nama Peserta.pdf".
+ */
+function bersihkanBagianNamaFile(teks: string): string {
+  return teks
+    .replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function buatNamaFileDokumenPeserta(
+  jenis: JenisDokumenPeserta,
+  jabatanTarget: string | null | undefined,
+  namaPeserta: string,
+  fallbackNamaJabatan?: string | null,
+): string {
+  const prefix = jenis === "drh" ? "DRH" : "SACI";
+  const jabatan = bersihkanBagianNamaFile(
+    jabatanTarget?.trim() || fallbackNamaJabatan?.trim() || "Jabatan Target",
+  );
+  const nama = bersihkanBagianNamaFile(namaPeserta.trim() || "Peserta");
+  return `${prefix}_${jabatan}_${nama}.pdf`;
+}
+
+function validasiBufferPdf(buffer: Buffer, label: string) {
+  if (buffer.length === 0) {
+    throw new Error(`File dokumen ${label} kosong`);
+  }
+  if (buffer.length > MAX_UKURAN_PDF) {
+    throw new Error(`Ukuran file dokumen ${label} melebihi batas maksimal 20 MB`);
+  }
+  const header = buffer.subarray(0, 1024).toString("latin1");
+  if (!header.includes("%PDF-")) {
+    throw new Error(`Dokumen ${label} wajib berformat PDF (.pdf)`);
+  }
+}
+
+async function unggahPdfPesertaKeMinio(
+  nip: string,
+  jenis: JenisDokumenPeserta,
+  buffer: Buffer,
+  jabatanTarget: string | null | undefined,
+  namaPeserta: string,
+  fallbackNamaJabatan?: string | null,
+) {
+  const label = jenis.toUpperCase();
+  validasiBufferPdf(buffer, label);
+  const namaFile = buatNamaFileDokumenPeserta(jenis, jabatanTarget, namaPeserta, fallbackNamaJabatan);
+  const namaAmanKey = namaFile.replace(/[^a-zA-Z0-9._-]+/g, "_");
+  const key = objectKey("dokumenPeserta", `${nip}/${Date.now()}_${namaAmanKey}`);
+  await minio.putObject(BUCKET, key, buffer, buffer.length, { "Content-Type": MIME_PDF });
+  return { objectKey: key, namaFile };
+}
 
 /**
  * Penambahan / perubahan peserta masih diizinkan untuk Admin & Super Admin
@@ -21,14 +87,57 @@ function pesertaTerkunci(status: StatusKegiatan): boolean {
  * Aparatur Ahli Madya") yang cuma catatan personal, tidak berelasi ke entitas
  * Target Jabatan (KegiatanJabatan) sama sekali. Satu transaksi + audit log.
  */
-export async function tambahPesertaKeKegiatan(kegiatanJabatanId: string, input: unknown, actorId: string | null) {
+export async function tambahPesertaKeKegiatan(
+  kegiatanJabatanId: string,
+  input: unknown,
+  actorId: string | null,
+  dokumen?: InputDokumenPeserta,
+) {
   const data = TambahPesertaSchema.parse(input);
   const jabatan = await db.kegiatanJabatan.findUniqueOrThrow({ where: { id: kegiatanJabatanId } });
   if (pesertaTerkunci(jabatan.status)) {
     throw new Error(`Peserta tidak dapat ditambahkan karena status kegiatan sudah tahap ${jabatan.status}`);
   }
 
+  let drhUploaded: { objectKey: string; namaFile: string } | undefined;
+  let saciUploaded: { objectKey: string; namaFile: string } | undefined;
+
+  if (dokumen?.drhBuffer) {
+    drhUploaded = await unggahPdfPesertaKeMinio(
+      data.nip,
+      "drh",
+      dokumen.drhBuffer,
+      data.jabatanTarget,
+      data.nama,
+      jabatan.namaJabatan,
+    );
+  }
+  if (dokumen?.saciBuffer) {
+    saciUploaded = await unggahPdfPesertaKeMinio(
+      data.nip,
+      "saci",
+      dokumen.saciBuffer,
+      data.jabatanTarget,
+      data.nama,
+      jabatan.namaJabatan,
+    );
+  }
+
   return db.$transaction(async (tx) => {
+    const pesertaLama = await tx.peserta.findUnique({ where: { nip: data.nip } });
+
+    const drhNamaTerbaru = drhUploaded
+      ? drhUploaded.namaFile
+      : pesertaLama?.drhObjectKey
+        ? buatNamaFileDokumenPeserta("drh", data.jabatanTarget, data.nama, jabatan.namaJabatan)
+        : undefined;
+
+    const saciNamaTerbaru = saciUploaded
+      ? saciUploaded.namaFile
+      : pesertaLama?.saciObjectKey
+        ? buatNamaFileDokumenPeserta("saci", data.jabatanTarget, data.nama, jabatan.namaJabatan)
+        : undefined;
+
     const peserta = await tx.peserta.upsert({
       where: { nip: data.nip },
       update: {
@@ -40,6 +149,8 @@ export async function tambahPesertaKeKegiatan(kegiatanJabatanId: string, input: 
         pendidikanTerakhir: data.pendidikanTerakhir,
         jenisKelamin: data.jenisKelamin,
         unitOrganisasiInduk: data.unitOrganisasiInduk,
+        ...(drhUploaded ? { drhObjectKey: drhUploaded.objectKey, drhNamaFile: drhUploaded.namaFile } : drhNamaTerbaru ? { drhNamaFile: drhNamaTerbaru } : {}),
+        ...(saciUploaded ? { saciObjectKey: saciUploaded.objectKey, saciNamaFile: saciUploaded.namaFile } : saciNamaTerbaru ? { saciNamaFile: saciNamaTerbaru } : {}),
       },
       create: {
         nip: data.nip,
@@ -51,6 +162,8 @@ export async function tambahPesertaKeKegiatan(kegiatanJabatanId: string, input: 
         pendidikanTerakhir: data.pendidikanTerakhir,
         jenisKelamin: data.jenisKelamin,
         unitOrganisasiInduk: data.unitOrganisasiInduk,
+        ...(drhUploaded ? { drhObjectKey: drhUploaded.objectKey, drhNamaFile: drhUploaded.namaFile } : {}),
+        ...(saciUploaded ? { saciObjectKey: saciUploaded.objectKey, saciNamaFile: saciUploaded.namaFile } : {}),
       },
     });
 
@@ -77,7 +190,12 @@ export async function tambahPesertaKeKegiatan(kegiatanJabatanId: string, input: 
         aksi: "peserta.tambah",
         entitas: "kegiatan_peserta",
         entitasId: kegiatanPeserta.id,
-        detail: { kegiatanJabatanId, nip: data.nip },
+        detail: {
+          kegiatanJabatanId,
+          nip: data.nip,
+          ...(drhUploaded ? { drhNamaFile: drhUploaded.namaFile } : {}),
+          ...(saciUploaded ? { saciNamaFile: saciUploaded.namaFile } : {}),
+        },
       },
     });
 
@@ -91,22 +209,63 @@ export async function tambahPesertaKeKegiatan(kegiatanJabatanId: string, input: 
  * di sini otomatis kelihatan di semua Target Jabatan yang memakainya. NIP
  * boleh dikoreksi di sini juga; ditolak kalau bentrok dgn NIP peserta lain.
  * Dikunci sejak status Target Jabatan tempat tombol Edit ini diklik naik ke
- * "berlangsung" — sama spt pengaturan lain, supaya susunan peserta yang
- * sudah mulai dinilai tidak berubah diam-diam di tengah jalan.
+ * "review" / "final".
  */
-export async function ubahPeserta(kegiatanJabatanId: string, pesertaId: string, input: unknown, actorId: string | null) {
+export async function ubahPeserta(
+  kegiatanJabatanId: string,
+  pesertaId: string,
+  input: unknown,
+  actorId: string | null,
+  dokumen?: InputDokumenPeserta,
+) {
   const jabatan = await db.kegiatanJabatan.findUniqueOrThrow({ where: { id: kegiatanJabatanId } });
   if (pesertaTerkunci(jabatan.status)) {
     throw new Error(`Peserta tidak bisa diubah lagi karena Target Jabatan ini sudah tahap ${jabatan.status}`);
   }
 
   const data = TambahPesertaSchema.parse(input);
-  await db.peserta.findUniqueOrThrow({ where: { id: pesertaId } });
+  const pesertaLama = await db.peserta.findUniqueOrThrow({ where: { id: pesertaId } });
 
   const bentrok = await db.peserta.findUnique({ where: { nip: data.nip } });
   if (bentrok && bentrok.id !== pesertaId) {
     throw new Error(`NIP "${data.nip}" sudah dipakai peserta lain`);
   }
+
+  let drhUploaded: { objectKey: string; namaFile: string } | undefined;
+  let saciUploaded: { objectKey: string; namaFile: string } | undefined;
+
+  if (dokumen?.drhBuffer) {
+    drhUploaded = await unggahPdfPesertaKeMinio(
+      data.nip,
+      "drh",
+      dokumen.drhBuffer,
+      data.jabatanTarget,
+      data.nama,
+      jabatan.namaJabatan,
+    );
+  }
+  if (dokumen?.saciBuffer) {
+    saciUploaded = await unggahPdfPesertaKeMinio(
+      data.nip,
+      "saci",
+      dokumen.saciBuffer,
+      data.jabatanTarget,
+      data.nama,
+      jabatan.namaJabatan,
+    );
+  }
+
+  const drhNamaTerbaru = drhUploaded
+    ? drhUploaded.namaFile
+    : pesertaLama.drhObjectKey
+      ? buatNamaFileDokumenPeserta("drh", data.jabatanTarget, data.nama, jabatan.namaJabatan)
+      : undefined;
+
+  const saciNamaTerbaru = saciUploaded
+    ? saciUploaded.namaFile
+    : pesertaLama.saciObjectKey
+      ? buatNamaFileDokumenPeserta("saci", data.jabatanTarget, data.nama, jabatan.namaJabatan)
+      : undefined;
 
   const peserta = await db.peserta.update({
     where: { id: pesertaId },
@@ -120,14 +279,145 @@ export async function ubahPeserta(kegiatanJabatanId: string, pesertaId: string, 
       pendidikanTerakhir: data.pendidikanTerakhir,
       jenisKelamin: data.jenisKelamin,
       unitOrganisasiInduk: data.unitOrganisasiInduk,
+      ...(drhUploaded ? { drhObjectKey: drhUploaded.objectKey, drhNamaFile: drhUploaded.namaFile } : drhNamaTerbaru ? { drhNamaFile: drhNamaTerbaru } : {}),
+      ...(saciUploaded ? { saciObjectKey: saciUploaded.objectKey, saciNamaFile: saciUploaded.namaFile } : saciNamaTerbaru ? { saciNamaFile: saciNamaTerbaru } : {}),
     },
   });
 
   await db.auditLog.create({
-    data: { userId: actorId, aksi: "peserta.ubah", entitas: "peserta", entitasId: pesertaId, detail: data },
+    data: {
+      userId: actorId,
+      aksi: "peserta.ubah",
+      entitas: "peserta",
+      entitasId: pesertaId,
+      detail: {
+        ...data,
+        ...(drhUploaded ? { drhNamaFile: drhUploaded.namaFile } : {}),
+        ...(saciUploaded ? { saciNamaFile: saciUploaded.namaFile } : {}),
+      },
+    },
   });
 
   return peserta;
+}
+
+/**
+ * Unggah atau perbarui dokumen DRH dan/atau SACI peserta setelah peserta terdaftar.
+ * Nama dokumen diubah otomatis menjadi:
+ * - DRH_Jabatan Target_Nama Peserta.pdf
+ * - SACI_Jabatan Target_Nama Peserta.pdf
+ */
+export async function uploadDokumenPeserta(
+  kegiatanJabatanId: string,
+  pesertaId: string,
+  dokumen: InputDokumenPeserta,
+  actorId: string | null,
+) {
+  if (!dokumen.drhBuffer && !dokumen.saciBuffer) {
+    throw new Error("Pilih minimal satu file dokumen PDF (DRH atau SACI) untuk diunggah");
+  }
+
+  const [jabatan, peserta] = await Promise.all([
+    db.kegiatanJabatan.findUniqueOrThrow({ where: { id: kegiatanJabatanId } }),
+    db.peserta.findUniqueOrThrow({ where: { id: pesertaId } }),
+  ]);
+
+  if (pesertaTerkunci(jabatan.status)) {
+    throw new Error(`Dokumen peserta tidak bisa diubah lagi karena Target Jabatan ini sudah tahap ${jabatan.status}`);
+  }
+
+  let drhUploaded: { objectKey: string; namaFile: string } | undefined;
+  let saciUploaded: { objectKey: string; namaFile: string } | undefined;
+
+  if (dokumen.drhBuffer) {
+    drhUploaded = await unggahPdfPesertaKeMinio(
+      peserta.nip,
+      "drh",
+      dokumen.drhBuffer,
+      peserta.jabatanTarget,
+      peserta.nama,
+      jabatan.namaJabatan,
+    );
+  }
+  if (dokumen.saciBuffer) {
+    saciUploaded = await unggahPdfPesertaKeMinio(
+      peserta.nip,
+      "saci",
+      dokumen.saciBuffer,
+      peserta.jabatanTarget,
+      peserta.nama,
+      jabatan.namaJabatan,
+    );
+  }
+
+  const updated = await db.peserta.update({
+    where: { id: pesertaId },
+    data: {
+      ...(drhUploaded ? { drhObjectKey: drhUploaded.objectKey, drhNamaFile: drhUploaded.namaFile } : {}),
+      ...(saciUploaded ? { saciObjectKey: saciUploaded.objectKey, saciNamaFile: saciUploaded.namaFile } : {}),
+    },
+  });
+
+  await db.auditLog.create({
+    data: {
+      userId: actorId,
+      aksi: "peserta.upload_dokumen",
+      entitas: "peserta",
+      entitasId: pesertaId,
+      detail: {
+        kegiatanJabatanId,
+        nip: peserta.nip,
+        nama: peserta.nama,
+        ...(drhUploaded ? { drhNamaFile: drhUploaded.namaFile } : {}),
+        ...(saciUploaded ? { saciNamaFile: saciUploaded.namaFile } : {}),
+      },
+    },
+  });
+
+  return updated;
+}
+
+/**
+ * Ambil isi dokumen DRH atau SACI peserta dari MinIO sebagai Buffer untuk
+ * ditampilkan langsung di tab browser baru (inline PDF view).
+ */
+export async function ambilDokumenPeserta(
+  pesertaId: string,
+  jenis: JenisDokumenPeserta,
+  kegiatanJabatanId?: string | null,
+) {
+  const peserta = await db.peserta.findUnique({
+    where: { id: pesertaId },
+    include: {
+      kegiatan: {
+        where: kegiatanJabatanId ? { kegiatanJabatanId } : undefined,
+        include: { kegiatanJabatan: { select: { namaJabatan: true } } },
+        take: 1,
+      },
+    },
+  });
+  if (!peserta) {
+    throw new Error("Data peserta tidak ditemukan");
+  }
+
+  const key = jenis === "drh" ? peserta.drhObjectKey : peserta.saciObjectKey;
+  if (!key) {
+    throw new Error(`Dokumen ${jenis.toUpperCase()} untuk peserta ini belum diunggah`);
+  }
+
+  const stream = await minio.getObject(BUCKET, key);
+  const potongan: Buffer[] = [];
+  for await (const potong of stream) potongan.push(potong as Buffer);
+  const buffer = Buffer.concat(potongan);
+
+  const fallbackJabatan = peserta.kegiatan[0]?.kegiatanJabatan.namaJabatan;
+  const namaFile = buatNamaFileDokumenPeserta(jenis, peserta.jabatanTarget, peserta.nama, fallbackJabatan);
+
+  return {
+    buffer,
+    mime: MIME_PDF,
+    namaFile,
+  };
 }
 
 /**

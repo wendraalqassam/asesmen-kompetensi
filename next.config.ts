@@ -33,6 +33,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   allowedDevOrigins: ["asesmen.arindra.online"],
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "50mb",
+    },
+  },
   // exceljs -> unzipper punya optional require('@aws-sdk/client-s3') (fitur S3
   // yg tak kita pakai) yg bikin Turbopack gagal resolve saat build kalau
   // di-bundle. Biarkan tetap eksternal (native require Node saat runtime).

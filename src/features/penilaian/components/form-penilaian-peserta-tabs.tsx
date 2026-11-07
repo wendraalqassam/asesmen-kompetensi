@@ -8,7 +8,9 @@ import {
   Building,
   CheckCircle2,
   Clock,
+  ExternalLink,
   FileEdit,
+  FileText,
   GraduationCap,
   Save,
   ShieldCheck,
@@ -46,6 +48,10 @@ interface Props {
       pendidikanTerakhir: string | null;
       jenisKelamin: string | null;
       instansi: string | null;
+      drhObjectKey: string | null;
+      drhNamaFile: string | null;
+      saciObjectKey: string | null;
+      saciNamaFile: string | null;
     };
     kegiatanJabatan: {
       id: string;
@@ -365,6 +371,93 @@ function PaneProfilPeserta({
           </CardContent>
         </Card>
       </div>
+
+      {/* Kartu Dokumen Peserta Asesmen (DRH & SACI) */}
+      <Card>
+        <CardHeader className="pb-3 border-b">
+          <CardTitle className="text-base flex items-center gap-2">
+            <FileText className="size-4 text-primary" />
+            <span>Dokumen Peserta Asesmen (DRH &amp; SACI)</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 pt-4 sm:grid-cols-2">
+          {/* Dokumen DRH */}
+          <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <FileText className="size-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">Dokumen DRH</p>
+                {p.drhObjectKey ? (
+                  <p
+                    className="font-mono text-xs text-muted-foreground truncate"
+                    title={p.drhNamaFile ?? `DRH_${p.jabatanTarget ?? kj.namaJabatan}_${p.nama}.pdf`}
+                  >
+                    {p.drhNamaFile ?? `DRH_${p.jabatanTarget ?? kj.namaJabatan}_${p.nama}.pdf`}
+                  </p>
+                ) : (
+                  <p className="text-xs italic text-muted-foreground">Belum ada dokumen DRH</p>
+                )}
+              </div>
+            </div>
+            {p.drhObjectKey ? (
+              <Button variant="outline" size="sm" asChild className="h-8 text-xs shrink-0 gap-1.5">
+                <a
+                  href={`/api/peserta/${p.id}/dokumen/drh?kegiatanJabatanId=${kj.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>Lihat Dokumen</span>
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </Button>
+            ) : (
+              <Badge variant="outline" className="text-xs text-muted-foreground shrink-0">
+                Belum Diunggah
+              </Badge>
+            )}
+          </div>
+
+          {/* Dokumen SACI */}
+          <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <FileText className="size-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">Dokumen SACI</p>
+                {p.saciObjectKey ? (
+                  <p
+                    className="font-mono text-xs text-muted-foreground truncate"
+                    title={p.saciNamaFile ?? `SACI_${p.jabatanTarget ?? kj.namaJabatan}_${p.nama}.pdf`}
+                  >
+                    {p.saciNamaFile ?? `SACI_${p.jabatanTarget ?? kj.namaJabatan}_${p.nama}.pdf`}
+                  </p>
+                ) : (
+                  <p className="text-xs italic text-muted-foreground">Belum ada dokumen SACI</p>
+                )}
+              </div>
+            </div>
+            {p.saciObjectKey ? (
+              <Button variant="outline" size="sm" asChild className="h-8 text-xs shrink-0 gap-1.5">
+                <a
+                  href={`/api/peserta/${p.id}/dokumen/saci?kegiatanJabatanId=${kj.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>Lihat Dokumen</span>
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </Button>
+            ) : (
+              <Badge variant="outline" className="text-xs text-muted-foreground shrink-0">
+                Belum Diunggah
+              </Badge>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Kartu Daftar Metode Simulasi yang Diujikan */}
       <Card>

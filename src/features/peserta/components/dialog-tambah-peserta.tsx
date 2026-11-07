@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { UserPlus } from "lucide-react";
+import { FileText, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -124,6 +124,46 @@ export function DialogTambahPeserta({
               <Input id="unitOrganisasiInduk" name="unitOrganisasiInduk" placeholder="mis. Universitas ..." />
             </div>
           </div>
+
+          <div className="rounded-lg border bg-muted/30 p-3.5 flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+              <FileText className="size-4 text-primary" />
+              <span>Dokumen Peserta (Format PDF — Opsional, dapat diunggah menyusul)</span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="fileDrh" className="text-xs">
+                  Dokumen DRH (.pdf)
+                </Label>
+                <Input
+                  id="fileDrh"
+                  name="fileDrh"
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  className="text-xs"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Otomatis dinamai: <span className="font-mono">DRH_Jabatan Target_Nama Peserta.pdf</span>
+                </p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="fileSaci" className="text-xs">
+                  Dokumen SACI (.pdf)
+                </Label>
+                <Input
+                  id="fileSaci"
+                  name="fileSaci"
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  className="text-xs"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Otomatis dinamai: <span className="font-mono">SACI_Jabatan Target_Nama Peserta.pdf</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
           {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="submit" disabled={pending}>

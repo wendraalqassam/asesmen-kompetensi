@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Pencil } from "lucide-react";
+import { FileText, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +28,10 @@ export interface PesertaUntukEdit {
   jenisKelamin: string | null;
   unitKerja: string | null;
   unitOrganisasiInduk: string | null;
+  drhObjectKey?: string | null;
+  drhNamaFile?: string | null;
+  saciObjectKey?: string | null;
+  saciNamaFile?: string | null;
 }
 
 /** Edit data master peserta — memengaruhi semua Target Jabatan yang memakai NIP yang sama. */
@@ -149,6 +153,50 @@ export function DialogEditPeserta({
               <Input id="edit-unitOrganisasiInduk" name="unitOrganisasiInduk" defaultValue={peserta.unitOrganisasiInduk ?? ""} />
             </div>
           </div>
+
+          <div className="rounded-lg border bg-muted/30 p-3.5 flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+              <FileText className="size-4 text-primary" />
+              <span>Dokumen Peserta (Format PDF — Kosongkan jika tidak ingin mengganti)</span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`edit-fileDrh-${peserta.id}`} className="text-xs">
+                  Dokumen DRH (.pdf)
+                </Label>
+                <Input
+                  id={`edit-fileDrh-${peserta.id}`}
+                  name="fileDrh"
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  className="text-xs"
+                />
+                {peserta.drhObjectKey && (
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    Saat ini: <span className="font-mono text-foreground">{peserta.drhNamaFile ?? "Tersedia"}</span>
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`edit-fileSaci-${peserta.id}`} className="text-xs">
+                  Dokumen SACI (.pdf)
+                </Label>
+                <Input
+                  id={`edit-fileSaci-${peserta.id}`}
+                  name="fileSaci"
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  className="text-xs"
+                />
+                {peserta.saciObjectKey && (
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    Saat ini: <span className="font-mono text-foreground">{peserta.saciNamaFile ?? "Tersedia"}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
           {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="submit" disabled={pending}>

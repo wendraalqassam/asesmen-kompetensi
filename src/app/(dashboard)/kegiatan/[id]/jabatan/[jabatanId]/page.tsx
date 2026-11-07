@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { Users } from "lucide-react";
+import { ExternalLink, Users } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TableEmptyState } from "@/components/shared/table-empty-state";
@@ -12,12 +13,14 @@ import { FormPengaturanJabatan } from "@/features/kegiatan-jabatan/components/fo
 import { FormMetode } from "@/features/kegiatan-jabatan/components/form-metode";
 import { FormKompetensiSimulasi } from "@/features/kegiatan-jabatan/components/form-kompetensi-simulasi";
 import { KartuBobotPenilaian } from "@/features/kegiatan-jabatan/components/kartu-bobot-penilaian";
-import { daftarPesertaKegiatanPaged, type UrutkanPeserta } from "@/features/peserta/queries";
+import { daftarPesertaKegiatan, daftarPesertaKegiatanPaged, type UrutkanPeserta } from "@/features/peserta/queries";
 import { DialogTambahPeserta } from "@/features/peserta/components/dialog-tambah-peserta";
 import { DialogImportPeserta } from "@/features/peserta/components/dialog-import-peserta";
 import { DialogDetailPeserta } from "@/features/peserta/components/dialog-detail-peserta";
 import { DialogEditPeserta } from "@/features/peserta/components/dialog-edit-peserta";
 import { DialogHapusPeserta } from "@/features/peserta/components/dialog-hapus-peserta";
+import { DialogUploadDokumenPeserta } from "@/features/peserta/components/dialog-upload-dokumen-peserta";
+import { DialogUploadDokumenMassal } from "@/features/peserta/components/dialog-upload-dokumen-massal";
 import { daftarKompetensiAktif, daftarMetode } from "@/features/master/queries";
 import { pengaturanTerkunci } from "@/features/kegiatan/service";
 import { sesiAktifView } from "@/features/auth/peran-aktif";
@@ -39,8 +42,9 @@ export default async function RingkasanJabatanPage({
   const arah = sp.arah === "desc" ? "desc" : "asc";
   const halaman = Math.max(1, Number(sp.halaman) || 1);
 
-  const [pesertaPaged, metodeSemua, kompetensiAktif, metodeKompetensiAwal, sesi] = await Promise.all([
+  const [pesertaPaged, semuaPeserta, metodeSemua, kompetensiAktif, metodeKompetensiAwal, sesi] = await Promise.all([
     daftarPesertaKegiatanPaged(jabatan.id, { cari: sp.cari, urutkan, arah, halaman }),
+    daftarPesertaKegiatan(jabatan.id),
     daftarMetode(),
     daftarKompetensiAktif(),
     metodeKompetensiJabatan(jabatan.id),
@@ -146,9 +150,23 @@ export default async function RingkasanJabatanPage({
       </Card>
 
       <Card id="peserta">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>Peserta</CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <DialogUploadDokumenMassal
+              kegiatanId={id}
+              kegiatanJabatanId={jabatan.id}
+              namaJabatanDefault={jabatan.namaJabatan}
+              pesertaList={semuaPeserta.map((kp) => ({
+                id: kp.peserta.id,
+                nip: kp.peserta.nip,
+                nama: kp.peserta.nama,
+                jabatanTarget: kp.peserta.jabatanTarget,
+                drhObjectKey: kp.peserta.drhObjectKey,
+                saciObjectKey: kp.peserta.saciObjectKey,
+              }))}
+              disabled={pesertaTerkunci || semuaPeserta.length === 0}
+            />
             <DialogImportPeserta kegiatanId={id} kegiatanJabatanId={jabatan.id} disabled={pesertaTerkunci} />
             <DialogTambahPeserta kegiatanId={id} kegiatanJabatanId={jabatan.id} disabled={pesertaTerkunci} />
           </div>
@@ -195,13 +213,7 @@ export default async function RingkasanJabatanPage({
                       arahAktif={arah}
                       buatHref={(f, a) => buatHrefPeserta({ urutkan: f, arah: a, halaman: undefined })}
                     />
-                    <ThUrut
-                      field="jabatanTarget"
-                      label="Jabatan Target"
-                      urutkanAktif={urutkan}
-                      arahAktif={arah}
-                      buatHref={(f, a) => buatHrefPeserta({ urutkan: f, arah: a, halaman: undefined })}
-                    />
+                    <TableHead>Dokumen</TableHead>
                     <TableHead className="pr-6" />
                   </TableRow>
                 </TableHeader>
@@ -212,10 +224,52 @@ export default async function RingkasanJabatanPage({
                       <TableCell className="font-medium">{kp.peserta.nama}</TableCell>
                       <TableCell className="font-mono text-muted-foreground">{kp.peserta.nip}</TableCell>
                       <TableCell className="text-muted-foreground">{kp.peserta.jabatanSaatIni ?? "-"}</TableCell>
-                      <TableCell className="text-muted-foreground">{kp.peserta.jabatanTarget ?? "-"}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5">
+                          {kp.peserta.drhObjectKey ? (
+                            <Badge variant="secondary" asChild className="text-[11px] hover:bg-primary hover:text-primary-foreground transition-colors">
+                              <a
+                                href={`/api/peserta/${kp.peserta.id}/dokumen/drh?kegiatanJabatanId=${jabatan.id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={kp.peserta.drhNamaFile ?? "Lihat Dokumen DRH"}
+                              >
+                                DRH <ExternalLink className="size-2.5 ml-0.5" />
+                              </a>
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[11px] text-muted-foreground opacity-60">
+                              DRH -
+                            </Badge>
+                          )}
+                          {kp.peserta.saciObjectKey ? (
+                            <Badge variant="secondary" asChild className="text-[11px] hover:bg-primary hover:text-primary-foreground transition-colors">
+                              <a
+                                href={`/api/peserta/${kp.peserta.id}/dokumen/saci?kegiatanJabatanId=${jabatan.id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={kp.peserta.saciNamaFile ?? "Lihat Dokumen SACI"}
+                              >
+                                SACI <ExternalLink className="size-2.5 ml-0.5" />
+                              </a>
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[11px] text-muted-foreground opacity-60">
+                              SACI -
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell className="pr-6 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <DialogDetailPeserta peserta={kp.peserta} />
+                          <DialogDetailPeserta peserta={kp.peserta} kegiatanJabatanId={jabatan.id} />
+                          <DialogUploadDokumenPeserta
+                            kegiatanId={id}
+                            kegiatanJabatanId={jabatan.id}
+                            namaJabatanDefault={jabatan.namaJabatan}
+                            peserta={kp.peserta}
+                            terkunci={pesertaTerkunci}
+                          />
                           <DialogEditPeserta
                             kegiatanId={id}
                             kegiatanJabatanId={jabatan.id}
