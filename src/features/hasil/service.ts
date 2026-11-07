@@ -98,6 +98,82 @@ export async function hitungHasilPeserta(kegiatanPesertaId: string): Promise<Has
   };
 }
 
+/**
+ * Versi batch dari hitungHasilPeserta untuk seluruh peserta dalam satu Target Jabatan.
+ * Mengurangi 4*N query database menjadi hanya 4 query paralel sekaligus dengan hasil perhitungan 100% identik.
+ */
+export async function hitungHasilPesertaJabatan(
+  kegiatanJabatanId: string,
+  kegiatanPesertaIds: string[],
+): Promise<HasilPesertaHitung[]> {
+  if (kegiatanPesertaIds.length === 0) return [];
+
+  const [kompetensiRows, metodeKompetensi, semuaPenilaian, ambang] = await Promise.all([
+    db.kegiatanJabatanKompetensi.findMany({
+      where: { kegiatanJabatanId },
+      include: { kompetensi: true },
+    }),
+    db.kegiatanJabatanMetodeKompetensi.findMany({
+      where: { kegiatanJabatanId },
+    }),
+    db.penilaian.findMany({
+      where: { kegiatanPesertaId: { in: kegiatanPesertaIds }, status: "submitted" },
+      select: { kegiatanPesertaId: true, metodeId: true, kompetensiId: true, skor: true },
+    }),
+    ambangRekomendasi(),
+  ]);
+
+  const kompetensiJoin = [...kompetensiRows].sort((a, b) => a.kompetensi.urutan - b.kompetensi.urutan);
+
+  // Kelompokkan sel wajib per kompetensiId
+  const selWajibByKomp = new Map<number, typeof metodeKompetensi>();
+  for (const mk of metodeKompetensi) {
+    const list = selWajibByKomp.get(mk.kompetensiId);
+    if (list) list.push(mk);
+    else selWajibByKomp.set(mk.kompetensiId, [mk]);
+  }
+
+  // Kelompokkan penilaian per `${kegiatanPesertaId}:${metodeId}:${kompetensiId}`
+  const penilaianMap = new Map<string, number>();
+  for (const pn of semuaPenilaian) {
+    penilaianMap.set(`${pn.kegiatanPesertaId}:${pn.metodeId}:${pn.kompetensiId}`, Number(pn.skor));
+  }
+
+  return kegiatanPesertaIds.map((kegiatanPesertaId) => {
+    const perKompetensi: CapaianKompetensiHitung[] = kompetensiJoin.map((kjk) => {
+      const k = kjk.kompetensi;
+      const selWajib = selWajibByKomp.get(k.id) ?? [];
+      const entri = selWajib.map((mk) => {
+        const skor = penilaianMap.get(`${kegiatanPesertaId}:${mk.metodeId}:${k.id}`);
+        const ada = skor !== undefined;
+        return { bobot: Number(mk.bobot), skor: skor ?? 0, ada };
+      });
+      return {
+        kompetensiId: k.id,
+        kode: k.kode,
+        nama: k.nama,
+        capaian: capaianKompetensi(entri),
+        levelStandar: kjk.levelStandar ?? 0,
+        lengkap: entri.length > 0 && entri.every((e) => e.ada),
+      };
+    });
+
+    const totalSkor = perKompetensi.reduce((total, k) => total + k.capaian, 0);
+    const totalStandar = perKompetensi.reduce((total, k) => total + k.levelStandar, 0);
+    const jpm = hitungJpm(totalSkor, totalStandar);
+
+    return {
+      kegiatanPesertaId,
+      perKompetensi,
+      totalSkor,
+      totalStandar,
+      jpm,
+      rekomendasi: tentukanRekomendasi(jpm, ambang),
+      lengkap: perKompetensi.every((k) => k.lengkap),
+    };
+  });
+}
+
 export interface SnapshotKonfigurasiJabatan {
   namaJabatan: string;
   /** Nilai AWAL/default saat ini (bukan level efektif — level efektif ada per kompetensi, lihat field kompetensi[].levelStandar). */
@@ -226,7 +302,10 @@ export async function finalisasiKegiatan(kegiatanJabatanId: string, actorId: str
     throw new Error("Target Jabatan belum memiliki peserta, tidak dapat difinalisasi");
   }
 
-  const hasilSemua = await Promise.all(pesertaList.map((kp) => hitungHasilPeserta(kp.id)));
+  const hasilSemua = await hitungHasilPesertaJabatan(
+    kegiatanJabatanId,
+    pesertaList.map((kp) => kp.id),
+  );
 
   const belumLengkap = pesertaList.filter((_, i) => !hasilSemua[i].lengkap).map((kp) => kp.peserta.nama);
   if (belumLengkap.length > 0) {

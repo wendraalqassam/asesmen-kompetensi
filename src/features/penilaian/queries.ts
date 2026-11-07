@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/server/db";
 import type { StatusKegiatan } from "@/generated/prisma/client";
 import { rekapKegiatanJabatan, type BarisRekap } from "@/features/hasil/queries";
@@ -342,71 +343,90 @@ export interface InfoKegiatanAsesor {
 
 /**
  * Daftar Kegiatan unik yang diikuti seorang asesor melalui penugasan asesor.
- * Digunakan untuk navigasi tree sidebar Asesor.
+ * Digunakan untuk navigasi tree sidebar Asesor dan kartu kegiatan.
+ * Dibungkus React cache() agar tidak dijalankan ganda antara DashboardLayout dan halaman anak.
  */
-export async function daftarKegiatanAsesor(asesorId: string, role?: string): Promise<InfoKegiatanAsesor[]> {
-  const isSuperOrAdmin = role === "admin" || role === "super_admin";
+export const daftarKegiatanAsesor = cache(
+  async (asesorId: string, role?: string): Promise<InfoKegiatanAsesor[]> => {
+    const isSuperOrAdmin = role === "admin" || role === "super_admin";
 
-  const penugasan = await db.penugasanAsesor.findMany({
-    where: isSuperOrAdmin
-      ? undefined
-      : {
-          asesorId,
-          kegiatanPeserta: {
-            kegiatanJabatan: {
-              status: { notIn: ["draft", "persiapan", "final"] },
+    if (isSuperOrAdmin) {
+      const [semuaKegiatan, jabatanCounts] = await Promise.all([
+        db.kegiatan.findMany({
+          select: { id: true, judul: true, createdAt: true },
+          orderBy: { createdAt: "desc" },
+        }),
+        db.kegiatanJabatan.findMany({
+          select: {
+            kegiatanId: true,
+            peserta: {
+              select: {
+                _count: { select: { penugasan: true } },
+              },
             },
           },
-        },
-    select: {
-      id: true,
-      kegiatanPeserta: {
-        select: {
+        }),
+      ]);
+
+      const totalPerKegiatan = new Map<string, number>();
+      for (const kj of jabatanCounts) {
+        let sum = totalPerKegiatan.get(kj.kegiatanId) ?? 0;
+        for (const kp of kj.peserta) {
+          sum += kp._count.penugasan;
+        }
+        totalPerKegiatan.set(kj.kegiatanId, sum);
+      }
+
+      return semuaKegiatan.map((s) => ({
+        id: s.id,
+        judul: s.judul,
+        totalTugas: totalPerKegiatan.get(s.id) ?? 0,
+      }));
+    }
+
+    const penugasan = await db.penugasanAsesor.findMany({
+      where: {
+        asesorId,
+        kegiatanPeserta: {
           kegiatanJabatan: {
-            select: {
-              kegiatan: {
-                select: { id: true, judul: true, createdAt: true },
+            status: { notIn: ["draft", "persiapan", "final"] },
+          },
+        },
+      },
+      select: {
+        kegiatanPeserta: {
+          select: {
+            kegiatanJabatan: {
+              select: {
+                kegiatanId: true,
               },
             },
           },
         },
       },
-    },
-  });
+    });
 
-  const kegiatanMap = new Map<string, { id: string; judul: string; totalTugas: number; createdAt: Date }>();
-  for (const p of penugasan) {
-    const k = p.kegiatanPeserta.kegiatanJabatan.kegiatan;
-    if (!k) continue;
-    let entry = kegiatanMap.get(k.id);
-    if (!entry) {
-      entry = { id: k.id, judul: k.judul, totalTugas: 0, createdAt: k.createdAt };
-      kegiatanMap.set(k.id, entry);
+    if (penugasan.length === 0) return [];
+
+    const totalPerKegiatan = new Map<string, number>();
+    for (const p of penugasan) {
+      const kId = p.kegiatanPeserta.kegiatanJabatan.kegiatanId;
+      totalPerKegiatan.set(kId, (totalPerKegiatan.get(kId) ?? 0) + 1);
     }
-    entry.totalTugas += 1;
-  }
 
-  // Jika admin login, tampilkan semua kegiatan agar dapat meninjau & memonitor semua kegiatan
-  if (isSuperOrAdmin) {
-    const semua = await db.kegiatan.findMany({
-      select: { id: true, judul: true, createdAt: true },
+    const kegiatanRows = await db.kegiatan.findMany({
+      where: { id: { in: [...totalPerKegiatan.keys()] } },
+      select: { id: true, judul: true },
       orderBy: { createdAt: "desc" },
     });
-    return semua.map((s) => ({
-      id: s.id,
-      judul: s.judul,
-      totalTugas: kegiatanMap.get(s.id)?.totalTugas ?? 0,
-    }));
-  }
 
-  return [...kegiatanMap.values()]
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-    .map((v) => ({
-      id: v.id,
-      judul: v.judul,
-      totalTugas: v.totalTugas,
+    return kegiatanRows.map((k) => ({
+      id: k.id,
+      judul: k.judul,
+      totalTugas: totalPerKegiatan.get(k.id) ?? 0,
     }));
-}
+  },
+);
 
 export interface MetodePesertaTugas {
   penugasanId: string;
@@ -460,6 +480,39 @@ export async function tugasAsesorKegiatan(
 
   const isSuperOrAdmin = role === "admin" || role === "super_admin";
 
+  const selectPenugasan = {
+    id: true,
+    kegiatanPesertaId: true,
+    metodeId: true,
+    metode: {
+      select: { id: true, nama: true },
+    },
+    kegiatanPeserta: {
+      select: {
+        id: true,
+        noUrut: true,
+        pesertaId: true,
+        kegiatanJabatanId: true,
+        peserta: {
+          select: {
+            nama: true,
+            nip: true,
+            unitKerja: true,
+            unitOrganisasiInduk: true,
+          },
+        },
+        kegiatanJabatan: {
+          select: {
+            id: true,
+            namaJabatan: true,
+            levelStandar: true,
+            status: true,
+          },
+        },
+      },
+    },
+  } as const;
+
   let penugasan = await db.penugasanAsesor.findMany({
     where: {
       ...(isSuperOrAdmin || !asesorId ? {} : { asesorId }),
@@ -470,15 +523,7 @@ export async function tugasAsesorKegiatan(
         },
       },
     },
-    include: {
-      metode: true,
-      kegiatanPeserta: {
-        include: {
-          peserta: true,
-          kegiatanJabatan: true,
-        },
-      },
-    },
+    select: selectPenugasan,
     orderBy: [
       { kegiatanPeserta: { kegiatanJabatan: { namaJabatan: "asc" } } },
       { kegiatanPeserta: { noUrut: "asc" } },
@@ -497,15 +542,7 @@ export async function tugasAsesorKegiatan(
           },
         },
       },
-      include: {
-        metode: true,
-        kegiatanPeserta: {
-          include: {
-            peserta: true,
-            kegiatanJabatan: true,
-          },
-        },
-      },
+      select: selectPenugasan,
       orderBy: [
         { kegiatanPeserta: { kegiatanJabatan: { namaJabatan: "asc" } } },
         { kegiatanPeserta: { noUrut: "asc" } },
@@ -525,7 +562,8 @@ export async function tugasAsesorKegiatan(
     };
   }
 
-  const kegiatanPesertaIds = penugasan.map((p) => p.kegiatanPesertaId);
+  const kegiatanPesertaIds = [...new Set(penugasan.map((p) => p.kegiatanPesertaId))];
+  const kegiatanJabatanIds = [...new Set(penugasan.map((p) => p.kegiatanPeserta.kegiatanJabatanId))];
   const [semuaPenilaian, cakupanSemua] = await Promise.all([
     db.penilaian.findMany({
       where: {
@@ -534,10 +572,26 @@ export async function tugasAsesorKegiatan(
       select: { kegiatanPesertaId: true, metodeId: true, status: true },
     }),
     db.kegiatanJabatanMetodeKompetensi.findMany({
-      where: { kegiatanJabatanId: { in: penugasan.map((p) => p.kegiatanPeserta.kegiatanJabatanId) } },
+      where: { kegiatanJabatanId: { in: kegiatanJabatanIds } },
       select: { kegiatanJabatanId: true, metodeId: true },
     }),
   ]);
+
+  // Pre-compute map untuk lookup O(1)
+  const penilaianCountMap = new Map<string, { total: number; submitted: number }>();
+  for (const n of semuaPenilaian) {
+    const key = `${n.kegiatanPesertaId}:${n.metodeId}`;
+    const entry = penilaianCountMap.get(key) ?? { total: 0, submitted: 0 };
+    entry.total += 1;
+    if (n.status === "submitted") entry.submitted += 1;
+    penilaianCountMap.set(key, entry);
+  }
+
+  const cakupanCountMap = new Map<string, number>();
+  for (const c of cakupanSemua) {
+    const key = `${c.kegiatanJabatanId}:${c.metodeId}`;
+    cakupanCountMap.set(key, (cakupanCountMap.get(key) ?? 0) + 1);
+  }
 
   const daftarJabatanMap = new Map<string, { id: string; nama: string; status: string }>();
   const daftarMetodeMap = new Map<number, string>();
@@ -549,22 +603,18 @@ export async function tugasAsesorKegiatan(
     daftarJabatanMap.set(kj.id, { id: kj.id, nama: kj.namaJabatan, status: kj.status });
     daftarMetodeMap.set(p.metodeId, p.metode.nama);
 
-    const milikTugas = semuaPenilaian.filter(
-      (n) => n.kegiatanPesertaId === kpId && n.metodeId === p.metodeId,
-    );
-    const totalKompetensi = cakupanSemua.filter(
-      (c) => c.kegiatanJabatanId === kj.id && c.metodeId === p.metodeId,
-    ).length;
-    const submitted = milikTugas.filter((n) => n.status === "submitted").length;
+    const pStat = penilaianCountMap.get(`${kpId}:${p.metodeId}`) ?? { total: 0, submitted: 0 };
+    const totalKompetensi = cakupanCountMap.get(`${kj.id}:${p.metodeId}`) ?? 0;
+    const submitted = pStat.submitted;
     const statusPengerjaan: "belum" | "draft" | "selesai" =
-      totalKompetensi > 0 && submitted === totalKompetensi ? "selesai" : milikTugas.length > 0 ? "draft" : "belum";
+      totalKompetensi > 0 && submitted === totalKompetensi ? "selesai" : pStat.total > 0 ? "draft" : "belum";
 
     const metodeItem: MetodePesertaTugas = {
       penugasanId: p.id,
       metodeId: p.metodeId,
       namaMetode: p.metode.nama,
       statusPengerjaan,
-      progres: `${milikTugas.length}/${totalKompetensi}`,
+      progres: `${pStat.total}/${totalKompetensi}`,
       submitted,
       totalKompetensi,
     };
@@ -731,19 +781,43 @@ export async function detailPenilaianPeserta(
         kegiatanJabatanId: kp.kegiatanJabatanId,
         metodeId: { in: metodeIds },
       },
-      include: { kompetensi: true },
+      select: {
+        metodeId: true,
+        kompetensi: {
+          select: { id: true, kode: true, nama: true, urutan: true },
+        },
+      },
     }),
     db.penilaian.findMany({
       where: {
         kegiatanPesertaId,
         metodeId: { in: metodeIds },
       },
+      select: {
+        metodeId: true,
+        kompetensiId: true,
+        evidence: true,
+        indikator: true,
+        skalaNilaiOpsiId: true,
+        skor: true,
+        status: true,
+      },
     }),
     db.kegiatanKompetensiSkalaNilai.findMany({
       where: {
         kegiatanJabatanId: kp.kegiatanJabatanId,
       },
-      include: { skalaNilai: { include: { opsi: { orderBy: { urutan: "asc" } } } } },
+      select: {
+        kompetensiId: true,
+        skalaNilai: {
+          select: {
+            opsi: {
+              select: { id: true, label: true, skor: true, urutan: true },
+              orderBy: { urutan: "asc" },
+            },
+          },
+        },
+      },
     }),
   ]);
 

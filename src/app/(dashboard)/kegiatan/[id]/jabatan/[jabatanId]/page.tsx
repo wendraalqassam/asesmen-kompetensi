@@ -13,7 +13,7 @@ import { FormPengaturanJabatan } from "@/features/kegiatan-jabatan/components/fo
 import { FormMetode } from "@/features/kegiatan-jabatan/components/form-metode";
 import { FormKompetensiSimulasi } from "@/features/kegiatan-jabatan/components/form-kompetensi-simulasi";
 import { KartuBobotPenilaian } from "@/features/kegiatan-jabatan/components/kartu-bobot-penilaian";
-import { daftarPesertaKegiatan, daftarPesertaKegiatanPaged, type UrutkanPeserta } from "@/features/peserta/queries";
+import { daftarPesertaKegiatanPaged, daftarPesertaRingkasJabatan, type UrutkanPeserta } from "@/features/peserta/queries";
 import { DialogTambahPeserta } from "@/features/peserta/components/dialog-tambah-peserta";
 import { DialogImportPeserta } from "@/features/peserta/components/dialog-import-peserta";
 import { DialogDetailPeserta } from "@/features/peserta/components/dialog-detail-peserta";
@@ -44,7 +44,7 @@ export default async function RingkasanJabatanPage({
 
   const [pesertaPaged, semuaPeserta, metodeSemua, kompetensiAktif, metodeKompetensiAwal, sesi] = await Promise.all([
     daftarPesertaKegiatanPaged(jabatan.id, { cari: sp.cari, urutkan, arah, halaman }),
-    daftarPesertaKegiatan(jabatan.id),
+    daftarPesertaRingkasJabatan(jabatan.id),
     daftarMetode(),
     daftarKompetensiAktif(),
     metodeKompetensiJabatan(jabatan.id),

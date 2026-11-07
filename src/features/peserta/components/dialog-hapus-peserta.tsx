@@ -58,25 +58,27 @@ export function DialogHapusPeserta({
           <Trash2 className="size-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Hapus Peserta dari Target Jabatan Ini?</DialogTitle>
-          <DialogDescription>
-            <strong>{namaPeserta}</strong> akan dilepas dari Target Jabatan ini — plotting asesor dan penilaian yang
-            sudah diinput untuk peserta ini di sini ikut terhapus. Data master peserta (identitasnya) tetap ada dan
-            tidak terpengaruh kalau ia terdaftar di Target Jabatan lain. Tindakan ini tidak bisa dibatalkan.
-          </DialogDescription>
-        </DialogHeader>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
-            Batal
-          </Button>
-          <Button variant="destructive" onClick={hapus} disabled={pending}>
-            {pending ? "Menghapus..." : "Ya, Hapus"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+      {open && (
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Hapus Peserta dari Target Jabatan Ini?</DialogTitle>
+            <DialogDescription>
+              <strong>{namaPeserta}</strong> akan dilepas dari Target Jabatan ini — plotting asesor dan penilaian yang
+              sudah diinput untuk peserta ini di sini ikut terhapus. Data master peserta (identitasnya) tetap ada dan
+              tidak terpengaruh kalau ia terdaftar di Target Jabatan lain. Tindakan ini tidak bisa dibatalkan.
+            </DialogDescription>
+          </DialogHeader>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+              Batal
+            </Button>
+            <Button variant="destructive" onClick={hapus} disabled={pending}>
+              {pending ? "Menghapus..." : "Ya, Hapus"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      )}
     </Dialog>
   );
 }

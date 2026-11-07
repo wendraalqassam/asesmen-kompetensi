@@ -143,6 +143,7 @@ export function DialogImportPlotting({
           <FileSpreadsheet className="size-4" /> Import Penugasan Asesor dari Excel
         </Button>
       </DialogTrigger>
+      {open && (
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Import Penugasan Asesor dari Excel</DialogTitle>
@@ -325,6 +326,7 @@ export function DialogImportPlotting({
           </div>
         )}
       </DialogContent>
+      )}
     </Dialog>
   );
 }

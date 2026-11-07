@@ -9,6 +9,29 @@ export function daftarPesertaKegiatan(kegiatanJabatanId: string) {
   });
 }
 
+/**
+ * Daftar peserta ringkas (hanya kolom identitas & kunci dokumen) untuk kebutuhan
+ * pencocokan Upload Dokumen Massal tanpa membebani payload RSC.
+ */
+export function daftarPesertaRingkasJabatan(kegiatanJabatanId: string) {
+  return db.kegiatanPeserta.findMany({
+    where: { kegiatanJabatanId },
+    select: {
+      peserta: {
+        select: {
+          id: true,
+          nip: true,
+          nama: true,
+          jabatanTarget: true,
+          drhObjectKey: true,
+          saciObjectKey: true,
+        },
+      },
+    },
+    orderBy: { noUrut: "asc" },
+  });
+}
+
 export type UrutkanPeserta = "noUrut" | "nama" | "nip" | "jabatanSaatIni" | "jabatanTarget";
 
 export interface OpsiDaftarPeserta {

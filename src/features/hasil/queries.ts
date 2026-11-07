@@ -1,5 +1,5 @@
 import { db } from "@/server/db";
-import { hitungHasilPeserta } from "@/features/hasil/service";
+import { hitungHasilPesertaJabatan } from "@/features/hasil/service";
 import type { Rekomendasi } from "@/features/skoring/hitung";
 import type { SnapshotKonfigurasiJabatan } from "@/features/hasil/service";
 
@@ -42,17 +42,35 @@ export interface BarisRekap {
  * lagi; selain itu dihitung live dari penilaian yang sudah submitted.
  */
 export async function rekapKegiatanJabatan(kegiatanJabatanId: string): Promise<BarisRekap[]> {
-  const jabatan = await db.kegiatanJabatan.findUniqueOrThrow({ where: { id: kegiatanJabatanId } });
-  const pesertaList = await db.kegiatanPeserta.findMany({
-    where: { kegiatanJabatanId },
-    include: {
-      peserta: true,
-      hasil: { include: { kompetensi: { include: { kompetensi: true } } } },
-    },
-    orderBy: { noUrut: "asc" },
+  const jabatan = await db.kegiatanJabatan.findUniqueOrThrow({
+    where: { id: kegiatanJabatanId },
+    select: { id: true, status: true },
   });
 
   if (jabatan.status === "final") {
+    const pesertaList = await db.kegiatanPeserta.findMany({
+      where: { kegiatanJabatanId },
+      select: {
+        id: true,
+        peserta: { select: { nama: true } },
+        hasil: {
+          select: {
+            totalSkor: true,
+            totalStandar: true,
+            jpm: true,
+            rekomendasi: true,
+            kompetensi: {
+              select: {
+                capaian: true,
+                kompetensi: { select: { kode: true, nama: true, urutan: true } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { noUrut: "asc" },
+    });
+
     return pesertaList.map((kp) => ({
       kegiatanPesertaId: kp.id,
       nama: kp.peserta.nama,
@@ -74,7 +92,16 @@ export async function rekapKegiatanJabatan(kegiatanJabatanId: string): Promise<B
     }));
   }
 
-  const live = await Promise.all(pesertaList.map((kp) => hitungHasilPeserta(kp.id)));
+  const pesertaList = await db.kegiatanPeserta.findMany({
+    where: { kegiatanJabatanId },
+    select: { id: true, peserta: { select: { nama: true } } },
+    orderBy: { noUrut: "asc" },
+  });
+
+  const live = await hitungHasilPesertaJabatan(
+    kegiatanJabatanId,
+    pesertaList.map((kp) => kp.id),
+  );
   return pesertaList.map((kp, i) => ({
     kegiatanPesertaId: kp.id,
     nama: kp.peserta.nama,

@@ -251,7 +251,6 @@ function FormKompetensiPane({
   const [nilaiId, setNilaiId] = useState(penilaian?.skalaNilaiOpsiId ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
 
   const terkunci = sudahSubmit || !bisaInput;
   const statusAktif = penilaian?.status ?? "belum";
@@ -296,7 +295,6 @@ function FormKompetensiPane({
       });
 
       toast.success(`Penilaian ${kompetensi.nama} tersimpan`);
-      router.refresh();
 
       if (lanjutKeNext && adaNext) {
         onNext();

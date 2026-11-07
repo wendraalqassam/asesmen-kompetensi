@@ -841,10 +841,9 @@ function KartuFormKompetensi({
 }) {
   const [evidence, setEvidence] = useState(evidenceAwal);
   const [indikator, setIndikator] = useState(indikatorAwal);
-  const [nilaiId, setNilaiId] = useState(nilaiTerpilihAwal ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  const router = useRouter();
+  const [ nilaiId, setNilaiId ] = useState(nilaiTerpilihAwal ?? "");
+  const [ error, setError ] = useState<string | null>(null);
+  const [ pending, startTransition ] = useTransition();
 
   function simpan() {
     setError(null);
@@ -889,7 +888,6 @@ function KartuFormKompetensi({
           ? `Perubahan penilaian ${namaKompetensi} berhasil disimpan`
           : `Penilaian ${namaKompetensi} tersimpan`
       );
-      router.refresh();
     });
   }
 

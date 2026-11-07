@@ -394,211 +394,213 @@ export function DialogUploadDokumenMassal({
           <Files className="size-4" /> Upload Dokumen Massal
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Upload Dokumen DRH &amp; SACI Massal</DialogTitle>
-          <DialogDescription>
-            {tahap === "pilih" &&
-              "Pilih banyak file PDF sekaligus dengan format nama DRH_NIP.pdf atau SACI_NIP.pdf untuk dicocokkan otomatis ke peserta."}
-            {tahap === "pratinjau" &&
-              "Periksa hasil pencocokan dokumen ke peserta sebelum benar-benar diunggah."}
-            {tahap === "hasil" && "Proses unggah dokumen massal selesai."}
-          </DialogDescription>
-        </DialogHeader>
+      {open && (
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Upload Dokumen DRH &amp; SACI Massal</DialogTitle>
+            <DialogDescription>
+              {tahap === "pilih" &&
+                "Pilih banyak file PDF sekaligus dengan format nama DRH_NIP.pdf atau SACI_NIP.pdf untuk dicocokkan otomatis ke peserta."}
+              {tahap === "pratinjau" &&
+                "Periksa hasil pencocokan dokumen ke peserta sebelum benar-benar diunggah."}
+              {tahap === "hasil" && "Proses unggah dokumen massal selesai."}
+            </DialogDescription>
+          </DialogHeader>
 
-        {tahap === "pilih" && (
-          <div className="flex flex-col gap-4">
-            <div className="rounded-lg border bg-muted/30 p-3.5 text-xs text-muted-foreground space-y-1.5">
-              <p className="font-medium text-foreground">Aturan Penamaan File untuk Pengenalan Otomatis:</p>
-              <ul className="list-disc pl-5 space-y-1">
-                <li>
-                  Dokumen DRH: <code className="font-mono text-foreground">DRH_NIP.pdf</code> (contoh:{" "}
-                  <code className="font-mono">DRH_197611212001121001.pdf</code>)
-                </li>
-                <li>
-                  Dokumen SACI: <code className="font-mono text-foreground">SACI_NIP.pdf</code> (contoh:{" "}
-                  <code className="font-mono">SACI_197611212001121001.pdf</code>)
-                </li>
-                <li>
-                  Saat disimpan, nama file akan diubah otomatis menjadi{" "}
-                  <code className="font-mono text-foreground">DRH_Jabatan Target_Nama Peserta.pdf</code> dan{" "}
-                  <code className="font-mono text-foreground">SACI_Jabatan Target_Nama Peserta.pdf</code>.
-                </li>
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="file-upload-massal">Pilih File PDF (Bisa pilih banyak sekaligus)</Label>
-              <Input
-                id="file-upload-massal"
-                key={resetKey}
-                type="file"
-                accept=".pdf,application/pdf"
-                multiple
-                onChange={(e) => setFiles(e.target.files ? Array.from(e.target.files) : [])}
-              />
-              {files.length > 0 && (
-                <p className="text-xs text-muted-foreground">{files.length} file PDF dipilih.</p>
-              )}
-            </div>
-
-            {error && <p className="text-sm text-destructive">{error}</p>}
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => tutupDanReset(false)}>
-                Batal
-              </Button>
-              <Button type="button" onClick={buatPratinjau} disabled={files.length === 0}>
-                Pratinjau ({files.length})
-              </Button>
-            </DialogFooter>
-          </div>
-        )}
-
-        {tahap === "pratinjau" && (
-          <div className="flex flex-col gap-4 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <Badge variant="secondary">{baris.filter((b) => b.status === "valid").length} Valid</Badge>
-              <Badge variant="outline">{baris.filter((b) => b.status === "duplikat").length} Duplikat</Badge>
-              <Badge variant="destructive">{baris.filter((b) => b.status === "error").length} Error</Badge>
-              <span className="text-muted-foreground">
-                dari {baris.length} file dipilih — centang dokumen yang ingin diunggah lalu klik Upload.
-              </span>
-            </div>
-
-            <div className="max-h-80 overflow-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-8 pl-4">
-                      <Checkbox
-                        checked={semuaTercentang}
-                        onCheckedChange={(v) => toggleSemua(v === true)}
-                        disabled={pendingUpload}
-                      />
-                    </TableHead>
-                    <TableHead>File Asli</TableHead>
-                    <TableHead>Jenis</TableHead>
-                    <TableHead>Peserta &amp; NIP</TableHead>
-                    <TableHead>Nama Otomatis</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="pr-4">Keterangan</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {baris.map((b) => (
-                    <TableRow key={b.index} className={!b.bisaDicentang ? "opacity-60" : undefined}>
-                      <TableCell className="pl-4">
-                        {b.bisaDicentang && (
-                          <Checkbox
-                            checked={dicentang.has(b.index)}
-                            onCheckedChange={(v) => toggleBaris(b.index, v === true)}
-                            disabled={pendingUpload}
-                          />
-                        )}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs max-w-[160px] truncate" title={b.namaFileAsli}>
-                        {b.namaFileAsli}
-                      </TableCell>
-                      <TableCell>
-                        {b.jenis ? (
-                          <Badge variant="outline" className="text-[11px] uppercase">
-                            {b.jenis}
-                          </Badge>
-                        ) : (
-                          "-"
-                        )}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {b.peserta ? (
-                          <div className="flex flex-col">
-                            <span className="font-medium">{b.peserta.nama}</span>
-                            <span className="font-mono text-[11px] text-muted-foreground">{b.peserta.nip}</span>
-                          </div>
-                        ) : (
-                          <span className="font-mono text-muted-foreground">{b.nipTerbaca ?? "-"}</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="font-mono text-[11px] max-w-[180px] truncate" title={b.namaFileTujuan ?? undefined}>
-                        {b.namaFileTujuan ?? "-"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={VARIAN_STATUS[b.status]}>{LABEL_STATUS[b.status]}</Badge>
-                      </TableCell>
-                      <TableCell className="pr-4 text-xs text-muted-foreground">{b.keterangan}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {progresTeks && <p className="text-xs font-medium text-primary">{progresTeks}</p>}
-            {error && <p className="text-sm text-destructive">{error}</p>}
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setTahap("pilih")}
-                disabled={pendingUpload}
-              >
-                Kembali
-              </Button>
-              <Button
-                type="button"
-                onClick={jalankanUpload}
-                disabled={pendingUpload || dicentang.size === 0}
-              >
-                <Upload className="size-4" />
-                {pendingUpload ? "Mengunggah..." : `Oke, Upload (${dicentang.size})`}
-              </Button>
-            </DialogFooter>
-          </div>
-        )}
-
-        {tahap === "hasil" && hasil && (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/30 p-4 text-sm">
-              <CheckCircle2 className="size-5 text-emerald-600 shrink-0" />
-              <span>
-                Berhasil mengunggah <strong>{hasil.berhasil}</strong> dokumen peserta.
-              </span>
-            </div>
-
-            {hasil.gagal.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <p className="text-xs font-medium text-destructive">
-                  {hasil.gagal.length} dokumen gagal diunggah:
-                </p>
-                <div className="max-h-48 overflow-auto rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="pl-4">File</TableHead>
-                        <TableHead className="pr-4">Alasan</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {hasil.gagal.map((g, idx) => (
-                        <TableRow key={idx}>
-                          <TableCell className="pl-4 font-mono text-xs">{g.namaFile}</TableCell>
-                          <TableCell className="pr-4 text-xs text-destructive">{g.alasan}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+          {tahap === "pilih" && (
+            <div className="flex flex-col gap-4">
+              <div className="rounded-lg border bg-muted/30 p-3.5 text-xs text-muted-foreground space-y-1.5">
+                <p className="font-medium text-foreground">Aturan Penamaan File untuk Pengenalan Otomatis:</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>
+                    Dokumen DRH: <code className="font-mono text-foreground">DRH_NIP.pdf</code> (contoh:{" "}
+                    <code className="font-mono">DRH_197611212001121001.pdf</code>)
+                  </li>
+                  <li>
+                    Dokumen SACI: <code className="font-mono text-foreground">SACI_NIP.pdf</code> (contoh:{" "}
+                    <code className="font-mono">SACI_197611212001121001.pdf</code>)
+                  </li>
+                  <li>
+                    Saat disimpan, nama file akan diubah otomatis menjadi{" "}
+                    <code className="font-mono text-foreground">DRH_Jabatan Target_Nama Peserta.pdf</code> dan{" "}
+                    <code className="font-mono text-foreground">SACI_Jabatan Target_Nama Peserta.pdf</code>.
+                  </li>
+                </ul>
               </div>
-            )}
 
-            <DialogFooter>
-              <Button type="button" onClick={() => tutupDanReset(true)}>
-                Selesai
-              </Button>
-            </DialogFooter>
-          </div>
-        )}
-      </DialogContent>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="file-upload-massal">Pilih File PDF (Bisa pilih banyak sekaligus)</Label>
+                <Input
+                  id="file-upload-massal"
+                  key={resetKey}
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  multiple
+                  onChange={(e) => setFiles(e.target.files ? Array.from(e.target.files) : [])}
+                />
+                {files.length > 0 && (
+                  <p className="text-xs text-muted-foreground">{files.length} file PDF dipilih.</p>
+                )}
+              </div>
+
+              {error && <p className="text-sm text-destructive">{error}</p>}
+
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => tutupDanReset(false)}>
+                  Batal
+                </Button>
+                <Button type="button" onClick={buatPratinjau} disabled={files.length === 0}>
+                  Pratinjau ({files.length})
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+
+          {tahap === "pratinjau" && (
+            <div className="flex flex-col gap-4 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Badge variant="secondary">{baris.filter((b) => b.status === "valid").length} Valid</Badge>
+                <Badge variant="outline">{baris.filter((b) => b.status === "duplikat").length} Duplikat</Badge>
+                <Badge variant="destructive">{baris.filter((b) => b.status === "error").length} Error</Badge>
+                <span className="text-muted-foreground">
+                  dari {baris.length} file dipilih — centang dokumen yang ingin diunggah lalu klik Upload.
+                </span>
+              </div>
+
+              <div className="max-h-80 overflow-auto rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-8 pl-4">
+                        <Checkbox
+                          checked={semuaTercentang}
+                          onCheckedChange={(v) => toggleSemua(v === true)}
+                          disabled={pendingUpload}
+                        />
+                      </TableHead>
+                      <TableHead>File Asli</TableHead>
+                      <TableHead>Jenis</TableHead>
+                      <TableHead>Peserta &amp; NIP</TableHead>
+                      <TableHead>Nama Otomatis</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="pr-4">Keterangan</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {baris.map((b) => (
+                      <TableRow key={b.index} className={!b.bisaDicentang ? "opacity-60" : undefined}>
+                        <TableCell className="pl-4">
+                          {b.bisaDicentang && (
+                            <Checkbox
+                              checked={dicentang.has(b.index)}
+                              onCheckedChange={(v) => toggleBaris(b.index, v === true)}
+                              disabled={pendingUpload}
+                            />
+                          )}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs max-w-[160px] truncate" title={b.namaFileAsli}>
+                          {b.namaFileAsli}
+                        </TableCell>
+                        <TableCell>
+                          {b.jenis ? (
+                            <Badge variant="outline" className="text-[11px] uppercase">
+                              {b.jenis}
+                            </Badge>
+                          ) : (
+                            "-"
+                          )}
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          {b.peserta ? (
+                            <div className="flex flex-col">
+                              <span className="font-medium">{b.peserta.nama}</span>
+                              <span className="font-mono text-[11px] text-muted-foreground">{b.peserta.nip}</span>
+                            </div>
+                          ) : (
+                            <span className="font-mono text-muted-foreground">{b.nipTerbaca ?? "-"}</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-mono text-[11px] max-w-[180px] truncate" title={b.namaFileTujuan ?? undefined}>
+                          {b.namaFileTujuan ?? "-"}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={VARIAN_STATUS[b.status]}>{LABEL_STATUS[b.status]}</Badge>
+                        </TableCell>
+                        <TableCell className="pr-4 text-xs text-muted-foreground">{b.keterangan}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {progresTeks && <p className="text-xs font-medium text-primary">{progresTeks}</p>}
+              {error && <p className="text-sm text-destructive">{error}</p>}
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setTahap("pilih")}
+                  disabled={pendingUpload}
+                >
+                  Kembali
+                </Button>
+                <Button
+                  type="button"
+                  onClick={jalankanUpload}
+                  disabled={pendingUpload || dicentang.size === 0}
+                >
+                  <Upload className="size-4" />
+                  {pendingUpload ? "Mengunggah..." : `Oke, Upload (${dicentang.size})`}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+
+          {tahap === "hasil" && hasil && (
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-2 rounded-lg border bg-muted/30 p-4 text-sm">
+                <CheckCircle2 className="size-5 text-emerald-600 shrink-0" />
+                <span>
+                  Berhasil mengunggah <strong>{hasil.berhasil}</strong> dokumen peserta.
+                </span>
+              </div>
+
+              {hasil.gagal.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs font-medium text-destructive">
+                    {hasil.gagal.length} dokumen gagal diunggah:
+                  </p>
+                  <div className="max-h-48 overflow-auto rounded-md border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="pl-4">File</TableHead>
+                          <TableHead className="pr-4">Alasan</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {hasil.gagal.map((g, idx) => (
+                          <TableRow key={idx}>
+                            <TableCell className="pl-4 font-mono text-xs">{g.namaFile}</TableCell>
+                            <TableCell className="pr-4 text-xs text-destructive">{g.alasan}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              )}
+
+              <DialogFooter>
+                <Button type="button" onClick={() => tutupDanReset(true)}>
+                  Selesai
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      )}
     </Dialog>
   );
 }

@@ -418,6 +418,7 @@ export function DialogPlottingOtomatis({
         </Button>
       </DialogTrigger>
 
+      {open && (
       <DialogContent className="w-[95vw] sm:max-w-4xl lg:max-w-5xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -745,6 +746,7 @@ export function DialogPlottingOtomatis({
           </div>
         )}
       </DialogContent>
+      )}
     </Dialog>
   );
 }

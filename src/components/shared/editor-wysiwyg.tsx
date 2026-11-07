@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Italic, List, ListOrdered } from "lucide-react";
@@ -14,9 +14,71 @@ interface Props {
   placeholder?: string;
 }
 
-/** Editor teks kaya generik (Tiptap) — dipakai fitur mana pun yang butuh
- * input freetext berformat, bukan cuma penilaian asesor. */
+const KELAS_KONTEN_EDITOR = cn(
+  "min-h-24 px-3 py-2 text-sm focus:outline-none",
+  "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_p]:mb-2 last:[&_p]:mb-0",
+);
+
+/** Kerangka statis (dipakai saat read-only/terkunci maupun sebagai kerangka awal sebelum Tiptap selesai mount agar CLS = 0). */
+function KerangkaEditorStatis({
+  value,
+  disabled,
+  placeholder,
+}: {
+  value: string;
+  disabled?: boolean;
+  placeholder?: string;
+}) {
+  const kosong = !value || value === "<p></p>";
+  return (
+    <div className={cn("rounded-md border", disabled && "opacity-60")}>
+      <div className="flex items-center gap-1 border-b p-1">
+        <Button type="button" variant="ghost" size="icon" className="size-7" disabled>
+          <Bold className="size-4" />
+        </Button>
+        <Button type="button" variant="ghost" size="icon" className="size-7" disabled>
+          <Italic className="size-4" />
+        </Button>
+        <Button type="button" variant="ghost" size="icon" className="size-7" disabled>
+          <List className="size-4" />
+        </Button>
+        <Button type="button" variant="ghost" size="icon" className="size-7" disabled>
+          <ListOrdered className="size-4" />
+        </Button>
+      </div>
+      {kosong ? (
+        <div className={ cn(KELAS_KONTEN_EDITOR, "text-muted-foreground/60") }>
+          {placeholder ?? ""}
+        </div>
+      ) : (
+        <div
+          className={KELAS_KONTEN_EDITOR}
+          dangerouslySetInnerHTML={{ __html: value }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Editor teks kaya generik (Tiptap) — hanya menginisialisasi instance ProseMirror saat mode aktif (!disabled). */
 export function EditorWysiwyg({ value, onChange, disabled, placeholder }: Props) {
+  if (disabled) {
+    return <KerangkaEditorStatis value={value} disabled placeholder={placeholder} />;
+  }
+  return <EditorWysiwygAktif value={value} onChange={onChange} placeholder={placeholder} />;
+}
+
+function EditorWysiwygAktif({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (html: string) => void;
+  placeholder?: string;
+}) {
+  const lastHtmlRef = useRef<string>(value);
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -27,47 +89,46 @@ export function EditorWysiwyg({ value, onChange, disabled, placeholder }: Props)
       }),
     ],
     content: value,
-    editable: !disabled,
+    editable: true,
     immediatelyRender: false, // wajib utk Next.js (hindari mismatch SSR)
-    onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onUpdate: ({ editor }) => {
+      const html = editor.getHTML();
+      lastHtmlRef.current = html;
+      onChange(html);
+    },
     editorProps: {
       attributes: {
-        class: cn(
-          "min-h-24 px-3 py-2 text-sm focus:outline-none",
-          "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_p]:mb-2 last:[&_p]:mb-0",
-        ),
+        class: KELAS_KONTEN_EDITOR,
         ...(placeholder ? { "data-placeholder": placeholder } : {}),
       },
     },
   });
 
-  // Sinkronkan bila `value` berubah dari luar (mis. form direset) tanpa memicu loop.
+  // Sinkronkan bila `value` berubah dari luar (mis. form direset) tanpa memicu serialisasi ulang pada tiap ketikan.
   useEffect(() => {
-    if (editor && value !== editor.getHTML()) {
+    if (editor && value !== lastHtmlRef.current) {
+      lastHtmlRef.current = value;
       editor.commands.setContent(value, { emitUpdate: false });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya perlu reaksi saat `value` luar berubah
-  }, [value]);
+  }, [value, editor]);
 
-  useEffect(() => {
-    editor?.setEditable(!disabled);
-  }, [disabled, editor]);
-
-  if (!editor) return null;
+  if (!editor) {
+    return <KerangkaEditorStatis value={value} placeholder={placeholder} />;
+  }
 
   return (
-    <div className={cn("rounded-md border", disabled && "opacity-60")}>
+    <div className="rounded-md border">
       <div className="flex items-center gap-1 border-b p-1">
-        <TombolFormat editor={editor} nama="bold" disabled={disabled} aksi={() => editor.chain().focus().toggleBold().run()}>
+        <TombolFormat editor={editor} nama="bold" aksi={() => editor.chain().focus().toggleBold().run()}>
           <Bold className="size-4" />
         </TombolFormat>
-        <TombolFormat editor={editor} nama="italic" disabled={disabled} aksi={() => editor.chain().focus().toggleItalic().run()}>
+        <TombolFormat editor={editor} nama="italic" aksi={() => editor.chain().focus().toggleItalic().run()}>
           <Italic className="size-4" />
         </TombolFormat>
-        <TombolFormat editor={editor} nama="bulletList" disabled={disabled} aksi={() => editor.chain().focus().toggleBulletList().run()}>
+        <TombolFormat editor={editor} nama="bulletList" aksi={() => editor.chain().focus().toggleBulletList().run()}>
           <List className="size-4" />
         </TombolFormat>
-        <TombolFormat editor={editor} nama="orderedList" disabled={disabled} aksi={() => editor.chain().focus().toggleOrderedList().run()}>
+        <TombolFormat editor={editor} nama="orderedList" aksi={() => editor.chain().focus().toggleOrderedList().run()}>
           <ListOrdered className="size-4" />
         </TombolFormat>
       </div>

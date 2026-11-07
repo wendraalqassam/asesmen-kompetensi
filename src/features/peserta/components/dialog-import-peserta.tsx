@@ -125,156 +125,158 @@ export function DialogImportPeserta({
           <FileSpreadsheet className="size-4" /> Import Excel
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Import Peserta dari Excel</DialogTitle>
-          <DialogDescription>
-            {tahap === "pilih" && "Unggah file Excel (.xlsx) berisi daftar peserta — akan ditampilkan pratinjau dulu sebelum benar-benar disimpan."}
-            {tahap === "pratinjau" && "Periksa hasil baca file — centang baris yang mau diimpor, lalu klik Import."}
-            {tahap === "konfirmasi" && "Konfirmasi sekali lagi sebelum data benar-benar disimpan."}
-            {tahap === "hasil" && "Import selesai diproses."}
-          </DialogDescription>
-        </DialogHeader>
+      {open && (
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Import Peserta dari Excel</DialogTitle>
+            <DialogDescription>
+              {tahap === "pilih" && "Unggah file Excel (.xlsx) berisi daftar peserta — akan ditampilkan pratinjau dulu sebelum benar-benar disimpan."}
+              {tahap === "pratinjau" && "Periksa hasil baca file — centang baris yang mau diimpor, lalu klik Import."}
+              {tahap === "konfirmasi" && "Konfirmasi sekali lagi sebelum data benar-benar disimpan."}
+              {tahap === "hasil" && "Import selesai diproses."}
+            </DialogDescription>
+          </DialogHeader>
 
-        {tahap === "pilih" && (
-          <div className="flex flex-col gap-4">
-            <Button variant="outline" size="sm" asChild className="self-start">
-              <a href="/api/peserta/template" download>
-                <Download className="size-4" /> Unduh Template Excel
-              </a>
-            </Button>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="file-import-peserta">File Excel</Label>
-              <Input
-                id="file-import-peserta"
-                key={resetKey}
-                type="file"
-                accept=".xlsx"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
-              <p className="text-xs text-muted-foreground">
-                Kolom NIP wajib berformat Teks di Excel (bukan Angka) supaya 18 digitnya tidak berubah.
-              </p>
+          {tahap === "pilih" && (
+            <div className="flex flex-col gap-4">
+              <Button variant="outline" size="sm" asChild className="self-start">
+                <a href="/api/peserta/template" download>
+                  <Download className="size-4" /> Unduh Template Excel
+                </a>
+              </Button>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="file-import-peserta">File Excel</Label>
+                <Input
+                  id="file-import-peserta"
+                  key={resetKey}
+                  type="file"
+                  accept=".xlsx"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Kolom NIP wajib berformat Teks di Excel (bukan Angka) supaya 18 digitnya tidak berubah.
+                </p>
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <DialogFooter>
+                <Button onClick={pratinjau} disabled={pendingPratinjau || !file}>
+                  {pendingPratinjau ? "Membaca file..." : "Pratinjau"}
+                </Button>
+              </DialogFooter>
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <DialogFooter>
-              <Button onClick={pratinjau} disabled={pendingPratinjau || !file}>
-                {pendingPratinjau ? "Membaca file..." : "Pratinjau"}
-              </Button>
-            </DialogFooter>
-          </div>
-        )}
+          )}
 
-        {tahap === "pratinjau" && (
-          <div className="flex flex-col gap-4">
-            <div className="max-h-96 overflow-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-8 pl-4">
-                      <Checkbox checked={semuaTercentang} onCheckedChange={(v) => toggleSemua(v === true)} />
-                    </TableHead>
-                    <TableHead>Nama Peserta</TableHead>
-                    <TableHead>NIP</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="pr-4">Keterangan</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {baris.map((b) => (
-                    <TableRow key={b.baris} className={!b.bisaDicentang ? "opacity-60" : undefined}>
-                      <TableCell className="pl-4">
-                        {b.bisaDicentang && (
-                          <Checkbox
-                            checked={dicentang.has(b.baris)}
-                            onCheckedChange={(v) => toggleBaris(b.baris, v === true)}
-                          />
-                        )}
-                      </TableCell>
-                      <TableCell className="font-medium">{b.nama || "-"}</TableCell>
-                      <TableCell className="font-mono text-xs">{b.nip || "-"}</TableCell>
-                      <TableCell>
-                        <Badge variant={VARIAN_STATUS[b.status]}>{LABEL_STATUS[b.status]}</Badge>
-                      </TableCell>
-                      <TableCell className="pr-4 text-xs text-muted-foreground">{b.pesan ?? "-"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {dicentang.size} dari {barisBisaDicentang.length} baris yang bisa diimpor dipilih (
-              {baris.filter((b) => b.status === "duplikat").length} duplikat, {baris.filter((b) => b.status === "error").length}{" "}
-              error — keduanya tidak bisa diimpor dari sini).
-            </p>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setTahap("pilih")}>
-                Kembali
-              </Button>
-              <Button onClick={() => setTahap("konfirmasi")} disabled={dicentang.size === 0}>
-                Import ({dicentang.size})
-              </Button>
-            </DialogFooter>
-          </div>
-        )}
-
-        {tahap === "konfirmasi" && (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm">
-              Impor <strong>{dicentang.size}</strong> peserta yang dicentang ke Target Jabatan ini?
-            </p>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setTahap("pratinjau")} disabled={pendingImport}>
-                Batal
-              </Button>
-              <Button onClick={jalankanImport} disabled={pendingImport}>
-                {pendingImport ? "Mengimpor..." : "Ya, Impor Sekarang"}
-              </Button>
-            </DialogFooter>
-          </div>
-        )}
-
-        {tahap === "hasil" && hasil && (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm">
-              <strong>{hasil.berhasil}</strong> peserta berhasil diimpor.
-              {hasil.gagal.length > 0 && (
-                <>
-                  {" "}
-                  <strong>{hasil.gagal.length}</strong> baris gagal:
-                </>
-              )}
-            </p>
-            {hasil.gagal.length > 0 && (
-              <div className="max-h-48 overflow-auto rounded-md border">
+          {tahap === "pratinjau" && (
+            <div className="flex flex-col gap-4">
+              <div className="max-h-96 overflow-auto rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="pl-4">Baris</TableHead>
+                      <TableHead className="w-8 pl-4">
+                        <Checkbox checked={semuaTercentang} onCheckedChange={(v) => toggleSemua(v === true)} />
+                      </TableHead>
+                      <TableHead>Nama Peserta</TableHead>
                       <TableHead>NIP</TableHead>
-                      <TableHead className="pr-4">Kenapa Gagal</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="pr-4">Keterangan</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {hasil.gagal.map((g) => (
-                      <TableRow key={g.baris}>
-                        <TableCell className="pl-4">{g.baris}</TableCell>
-                        <TableCell className="font-mono text-xs">{g.nip}</TableCell>
-                        <TableCell className="pr-4 text-xs text-destructive">{g.pesan}</TableCell>
+                    {baris.map((b) => (
+                      <TableRow key={b.baris} className={!b.bisaDicentang ? "opacity-60" : undefined}>
+                        <TableCell className="pl-4">
+                          {b.bisaDicentang && (
+                            <Checkbox
+                              checked={dicentang.has(b.baris)}
+                              onCheckedChange={(v) => toggleBaris(b.baris, v === true)}
+                            />
+                          )}
+                        </TableCell>
+                        <TableCell className="font-medium">{b.nama || "-"}</TableCell>
+                        <TableCell className="font-mono text-xs">{b.nip || "-"}</TableCell>
+                        <TableCell>
+                          <Badge variant={VARIAN_STATUS[b.status]}>{LABEL_STATUS[b.status]}</Badge>
+                        </TableCell>
+                        <TableCell className="pr-4 text-xs text-muted-foreground">{b.pesan ?? "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
-            )}
-            <DialogFooter>
-              <Button onClick={() => tutupDanReset(true)}>Selesai</Button>
-            </DialogFooter>
-          </div>
-        )}
-      </DialogContent>
+              <p className="text-xs text-muted-foreground">
+                {dicentang.size} dari {barisBisaDicentang.length} baris yang bisa diimpor dipilih (
+                {baris.filter((b) => b.status === "duplikat").length} duplikat, {baris.filter((b) => b.status === "error").length}{" "}
+                error — keduanya tidak bisa diimpor dari sini).
+              </p>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setTahap("pilih")}>
+                  Kembali
+                </Button>
+                <Button onClick={() => setTahap("konfirmasi")} disabled={dicentang.size === 0}>
+                  Import ({dicentang.size})
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+
+          {tahap === "konfirmasi" && (
+            <div className="flex flex-col gap-4">
+              <p className="text-sm">
+                Impor <strong>{dicentang.size}</strong> peserta yang dicentang ke Target Jabatan ini?
+              </p>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setTahap("pratinjau")} disabled={pendingImport}>
+                  Batal
+                </Button>
+                <Button onClick={jalankanImport} disabled={pendingImport}>
+                  {pendingImport ? "Mengimpor..." : "Ya, Impor Sekarang"}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+
+          {tahap === "hasil" && hasil && (
+            <div className="flex flex-col gap-4">
+              <p className="text-sm">
+                <strong>{hasil.berhasil}</strong> peserta berhasil diimpor.
+                {hasil.gagal.length > 0 && (
+                  <>
+                    {" "}
+                    <strong>{hasil.gagal.length}</strong> baris gagal:
+                  </>
+                )}
+              </p>
+              {hasil.gagal.length > 0 && (
+                <div className="max-h-48 overflow-auto rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="pl-4">Baris</TableHead>
+                        <TableHead>NIP</TableHead>
+                        <TableHead className="pr-4">Kenapa Gagal</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {hasil.gagal.map((g) => (
+                        <TableRow key={g.baris}>
+                          <TableCell className="pl-4">{g.baris}</TableCell>
+                          <TableCell className="font-mono text-xs">{g.nip}</TableCell>
+                          <TableCell className="pr-4 text-xs text-destructive">{g.pesan}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+              <DialogFooter>
+                <Button onClick={() => tutupDanReset(true)}>Selesai</Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      )}
     </Dialog>
   );
 }

@@ -133,6 +133,7 @@ export function DialogImportSjt({
           <FileSpreadsheet className="size-4" /> Import Excel
         </Button>
       </DialogTrigger>
+      {open && (
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Import Skor SJT dari Excel</DialogTitle>
@@ -317,6 +318,7 @@ export function DialogImportSjt({
           </div>
         )}
       </DialogContent>
+      )}
     </Dialog>
   );
 }
