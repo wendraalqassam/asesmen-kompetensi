@@ -190,13 +190,10 @@ gen_hex32() {
 
 gen_paseto_keypair() {
   # Output: dua baris — SECRET=k4.secret..., PUBLIC=k4.public...
-  # Akar masalah "Tracker idealTree already exists": npm install dijalankan
-  # TANPA konteks proyek sama sekali (working dir kosong, bahkan di root
-  # filesystem "/" container, tanpa package.json) — situasi tidak lazim yg
-  # memicu bug internal npm. Perbaikan: buat direktori kerja + package.json
-  # minimal dulu supaya npm punya konteks proyek yg wajar.
-  run_timeout 150 docker run --rm -e HOME=/tmp node:24-alpine sh -c \
-    "mkdir -p /tmp/pkgen && cd /tmp/pkgen && echo '{}' > package.json && npm install --no-save --no-progress --no-audit --no-fund --loglevel=error paseto 2>&1 && node -e \"require('paseto').V4.generateKey('public',{format:'paserk'}).then(k=>{console.log('SECRET='+k.secretKey);console.log('PUBLIC='+k.publicKey)})\""
+  # Menggunakan modul crypto bawaan Node.js (Ed25519 PASERK v4) sehingga instan
+  # dan tidak bergantung pada unduhan paket npm eksternal.
+  run_timeout 60 docker run --rm node:24-alpine node -e \
+    "const c=require('crypto'),kp=c.generateKeyPairSync('ed25519'),priv=kp.privateKey.export({format:'der',type:'pkcs8'}).subarray(-32),pub=kp.publicKey.export({format:'der',type:'spki'}).subarray(-32);console.log('SECRET=k4.secret.'+Buffer.concat([priv,pub]).toString('base64url'));console.log('PUBLIC=k4.public.'+pub.toString('base64url'));"
 }
 
 # ===== Setup awal =====

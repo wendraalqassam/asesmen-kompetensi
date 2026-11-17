@@ -203,8 +203,7 @@ fi
 
 if [ -z "$(env_get "$ENV_FILE" PASETO_SERVICE_SECRET_KEY)" ] || [ -z "$(env_get "$ENV_FILE" PASETO_SERVICE_PUBLIC_KEY)" ]; then
   info "Generate pasangan kunci Ed25519 PASETO_SERVICE_SECRET_KEY & PUBLIC_KEY..."
-  OUT_PASETO="$($DOCKER_CMD run --rm -e HOME=/tmp node:24-alpine sh -c \
-    "mkdir -p /tmp/pkgen && cd /tmp/pkgen && echo '{}' > package.json && npm install --no-save --no-progress --no-audit --no-fund --loglevel=error paseto 2>&1 && node -e \"require('paseto').V4.generateKey('public',{format:'paserk'}).then(k=>{console.log('SECRET='+k.secretKey);console.log('PUBLIC='+k.publicKey)})\"")"
+  OUT_PASETO="$($DOCKER_CMD run --rm node:24-alpine node -e "const c=require('crypto'),kp=c.generateKeyPairSync('ed25519'),priv=kp.privateKey.export({format:'der',type:'pkcs8'}).subarray(-32),pub=kp.publicKey.export({format:'der',type:'spki'}).subarray(-32);console.log('SECRET=k4.secret.'+Buffer.concat([priv,pub]).toString('base64url'));console.log('PUBLIC=k4.public.'+pub.toString('base64url'));")"
   SECRET_KEY="$(printf '%s\n' "$OUT_PASETO" | awk -F= '/^SECRET=/{print substr($0,8)}')"
   PUBLIC_KEY="$(printf '%s\n' "$OUT_PASETO" | awk -F= '/^PUBLIC=/{print substr($0,8)}')"
   if [ -n "$SECRET_KEY" ] && [ -n "$PUBLIC_KEY" ]; then
@@ -212,7 +211,7 @@ if [ -z "$(env_get "$ENV_FILE" PASETO_SERVICE_SECRET_KEY)" ] || [ -z "$(env_get 
     env_set "$ENV_FILE" PASETO_SERVICE_PUBLIC_KEY "$PUBLIC_KEY"
     ok "Keypair PASETO berhasil dibuat."
   else
-    gagal "Gagal membuat keypair PASETO. Cek koneksi internet ke registry.npmjs.org."
+    gagal "Gagal membuat keypair PASETO."
     exit 1
   fi
 fi
