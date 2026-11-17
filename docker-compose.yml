@@ -11,6 +11,7 @@ services:
       - ./infra/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./certs/nginx:/etc/nginx/certs:ro
     depends_on:
+      - app
       - minio
     restart: always
 
@@ -22,6 +23,7 @@ services:
       # tanpa override ini next-server cuma bind ke IP container itu sendiri —
       # tidak bisa dijangkau container lain (nginx) sama sekali.
       HOSTNAME: "0.0.0.0"
+      PORT: "3000"
       DATABASE_URL: postgresql://jpt:${POSTGRES_PASSWORD:-jpt_dev_password}@postgres:5432/jpt_seleksi
       REDIS_URL: redis://redis:6379
       MINIO_ENDPOINT: minio
@@ -38,6 +40,8 @@ services:
       # Sertifikat TTD (certs/ttd-dev.p12) dibaca app saat tanda tangan dokumen —
       # tanpa ini container akan gagal (ENOENT) begitu fitur TTD dipakai.
       - ./certs:/app/certs:ro
+    ports:
+      - "${APP_PORT:-3100}:3000"
     expose:
       - "3000"
     depends_on:

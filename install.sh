@@ -1,25 +1,22 @@
 #!/usr/bin/env bash
-# Installer & pengelola deployment Docker — Aplikasi Seleksi JPT.
+# Installer & pengelola deployment Docker — Aplikasi Seleksi JPT (v1.0.0).
 #
-# Target lingkungan: server Linux sungguhan (Ubuntu/Debian/dsb.) dengan
-# Docker Engine + plugin Compose v2 terpasang — dijalankan via SSH. TIDAK
-# didesain/diuji utk WSL atau Docker Desktop Windows.
+# Mendukung Linux Server (Docker Engine + Compose v2) maupun macOS (Docker Desktop).
 #
-# Cara pakai (di server, lewat SSH):
-#   git clone <url-repo> jpt && cd jpt
-#   ./install.sh          # atau: bash install.sh
-#   Pilih menu 1 (Setup Awal), lalu menu 2 (Build & Jalankan).
+# Cara pakai interaktif:
+#   ./install.sh
 #
-# Catatan desain:
-# - Semua tugas yang butuh Node.js/npm (generate kunci, migrasi, seed, sertifikat
-#   TTD) dijalankan LEWAT container (service "tooling" di docker-compose.yml,
-#   atau image node:24-alpine sekali-pakai) — host cuma perlu Docker terpasang.
-# - .env di-generate/diperkaya otomatis; nilai yang sudah diisi user TIDAK
-#   pernah ditimpa tanpa konfirmasi.
-# - Data Postgres/Redis/MinIO ada di ./data/ (bind mount, lihat docker-compose.yml)
-#   — folder biasa di disk server, gampang di-backup lewat menu 9.
+# Cara pakai langsung (CLI non-interaktif):
+#   ./install.sh --setup      # Setup awal (.env, kunci PASETO, sertifikat)
+#   ./install.sh --deploy     # Build & jalankan seluruh stack Docker (v1.0.0)
+#   ./install.sh --app        # Build & jalankan container App (Next.js production) di Docker
+#   ./install.sh --start      # Start semua container
+#   ./install.sh --stop       # Stop semua container
+#   ./install.sh --restart    # Restart semua container
+#   ./install.sh --status     # Cek status & kesehatan container
 set -uo pipefail
 
+APP_VERSION="1.0.0"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
@@ -27,6 +24,19 @@ ENV_FILE="$ROOT_DIR/.env"
 ENV_EXAMPLE="$ROOT_DIR/.env.example"
 BACKUP_DIR="$ROOT_DIR/backups"
 DC="docker compose"
+
+# Helper timeout lintas OS (Linux punya `timeout`, macOS standar tidak punya `timeout`)
+run_timeout() {
+  local durasi="$1"
+  shift
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$durasi" "$@"
+  elif command -v gtimeout >/dev/null 2>&1; then
+    gtimeout "$durasi" "$@"
+  else
+    "$@"
+  fi
+}
 
 # ===== Output helpers =====
 C_RESET='\033[0m'; C_RED='\033[0;31m'; C_GREEN='\033[0;32m'; C_YELLOW='\033[0;33m'; C_BLUE='\033[0;34m'; C_BOLD='\033[1m'
@@ -159,12 +169,12 @@ pastikan_image_node() {
   if ! docker image inspect node:24-alpine >/dev/null 2>&1; then
     cek_konektivitas_registry || return 1
     info "Image node:24-alpine belum ada di lokal — mengunduh (~150MB, sekali saja)..."
-    timeout 300 docker pull node:24-alpine || { gagal "Gagal mengunduh image node:24-alpine (cek koneksi internet Docker)."; return 1; }
+    run_timeout 300 docker pull node:24-alpine || { gagal "Gagal mengunduh image node:24-alpine (cek koneksi internet Docker)."; return 1; }
   fi
 }
 
 gen_hex32() {
-  timeout 60 docker run --rm node:24-alpine node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  run_timeout 60 docker run --rm node:24-alpine node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 }
 
 gen_paseto_keypair() {
@@ -174,7 +184,7 @@ gen_paseto_keypair() {
   # filesystem "/" container, tanpa package.json) — situasi tidak lazim yg
   # memicu bug internal npm. Perbaikan: buat direktori kerja + package.json
   # minimal dulu supaya npm punya konteks proyek yg wajar.
-  timeout 150 docker run --rm -e HOME=/tmp node:24-alpine sh -c \
+  run_timeout 150 docker run --rm -e HOME=/tmp node:24-alpine sh -c \
     "mkdir -p /tmp/pkgen && cd /tmp/pkgen && echo '{}' > package.json && npm install --no-save --no-progress --no-audit --no-fund --loglevel=error paseto 2>&1 && node -e \"require('paseto').V4.generateKey('public',{format:'paserk'}).then(k=>{console.log('SECRET='+k.secretKey);console.log('PUBLIC='+k.publicKey)})\""
 }
 
@@ -304,7 +314,7 @@ setup_awal() {
 
   echo
   info "Konfigurasi port host (Enter = pakai nilai sekarang). Ganti kalau bentrok dgn service lain di server ini."
-  for pasangan_port in "HTTP_PORT:80" "HTTPS_PORT:443" "POSTGRES_PORT:5432" "REDIS_PORT:6379" "MINIO_API_PORT:9000" "MINIO_CONSOLE_PORT:9001"; do
+  for pasangan_port in "HTTP_PORT:80" "HTTPS_PORT:443" "APP_PORT:3100" "POSTGRES_PORT:5432" "REDIS_PORT:6379" "MINIO_API_PORT:9000" "MINIO_CONSOLE_PORT:9001"; do
     local pkey pdefault pcur pbaru
     pkey="${pasangan_port%%:*}"
     pdefault="${pasangan_port#*:}"
@@ -371,7 +381,7 @@ generate_ssl_cert() {
   [ -z "$domain" ] && domain="localhost"
 
   info "Generate sertifikat TLS self-signed nginx utk domain: $domain ..."
-  if timeout 60 docker run --rm -v "$ROOT_DIR/certs/nginx:/out" alpine sh -c \
+  if run_timeout 60 docker run --rm -v "$ROOT_DIR/certs/nginx:/out" alpine sh -c \
     "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -keyout /out/privkey.pem -out /out/fullchain.pem -subj \"/CN=${domain}\" -addext \"subjectAltName=DNS:${domain},DNS:localhost,IP:127.0.0.1\""
   then
     ok "Sertifikat TLS dibuat: certs/nginx/fullchain.pem + privkey.pem"
@@ -442,6 +452,43 @@ build_dan_jalankan() {
 
   ok "Selesai. Aplikasi seharusnya bisa diakses di APP_URL kamu (default http://localhost)."
   warn "Fitur worker (job queue) BELUM diaktifkan (worker.js belum diimplementasikan) — service 'worker' sengaja tidak ikut naik."
+}
+
+# Build & jalankan ulang khusus container App (+ notif-service & nginx)
+# sehingga aplikasi Next.js berjalan penuh di dalam container Docker (tanpa perlu npm run di host).
+build_dan_jalankan_app() {
+  judul "Build & Jalankan Container App (v${APP_VERSION})"
+  cek_prasyarat || return 1
+  if [ ! -f "$ENV_FILE" ]; then
+    gagal ".env belum ada — jalankan menu 1 (Setup Awal) dulu."
+    return 1
+  fi
+  validasi_env_wajib || return 1
+
+  generate_ssl_cert || return 1
+
+  info "Memastikan container infrastruktur (postgres, redis, minio) berjalan..."
+  $DC up -d postgres redis minio || { gagal "Gagal menjalankan infrastruktur."; return 1; }
+
+  info "Build image container app & notif-service (Next.js Production v${APP_VERSION})..."
+  $DC build app notif-service || { gagal "Build image app gagal."; return 1; }
+
+  info "Menjalankan container app, notif-service, dan nginx..."
+  $DC up -d app notif-service nginx || { gagal "Gagal menyalakan container app."; return 1; }
+
+  $DC restart nginx >/dev/null 2>&1 || true
+
+  local app_port; app_port="$(env_get APP_PORT)"; app_port="${app_port:-3100}"
+  ok "Container app (v${APP_VERSION}) berhasil berjalan di Docker!"
+  info "Akses langsung App : http://localhost:${app_port}"
+  info "Akses via Nginx    : $(env_get APP_URL || echo http://localhost)"
+  info "Kini Anda cukup Start / Stop container dari Docker Desktop atau './install.sh --start' / './install.sh --stop'."
+}
+
+start_semua() {
+  judul "Start Semua Container"
+  $DC start
+  ok "Semua container telah dinyalakan."
 }
 
 migrasi_db() {
@@ -684,43 +731,67 @@ reset_total() {
 tampilkan_menu() {
   echo
   printf "${C_BOLD}==================================================${C_RESET}\n"
-  printf "${C_BOLD}  Installer Seleksi JPT — Assessment Center${C_RESET}\n"
+  printf "${C_BOLD}  Installer Seleksi JPT v%s — Assessment Center${C_RESET}\n" "$APP_VERSION"
   printf "${C_BOLD}==================================================${C_RESET}\n"
   echo " 1) Setup awal (.env, kunci, akun super admin)"
-  echo " 2) Build & jalankan (deploy penuh)"
-  echo " 3) Migrasi database"
-  echo " 4) Seed data master + super admin"
-  echo " 5) Status container"
-  echo " 6) Lihat log"
-  echo " 7) Restart semua service"
-  echo " 8) Stop semua service"
-  echo " 9) Backup lengkap (database + file MinIO + sertifikat + .env)"
-  echo "10) Restore dari backup lengkap"
-  echo "11) Cek kesehatan"
-  echo "12) Reset total — HAPUS SEMUA DATA (destruktif)"
-  echo "13) Generate ulang sertifikat SSL nginx"
+  echo " 2) Build & jalankan semua (deploy penuh dari awal)"
+  echo " 3) Build & jalankan container App saja (Next.js di Docker)"
+  echo " 4) Migrasi database"
+  echo " 5) Seed data master + super admin"
+  echo " 6) Status container"
+  echo " 7) Lihat log"
+  echo " 8) Start semua service"
+  echo " 9) Stop semua service"
+  echo "10) Restart semua service"
+  echo "11) Backup lengkap (database + file MinIO + sertifikat + .env)"
+  echo "12) Restore dari backup lengkap"
+  echo "13) Cek kesehatan"
+  echo "14) Reset total — HAPUS SEMUA DATA (destruktif)"
+  echo "15) Generate ulang sertifikat SSL nginx"
   echo " 0) Keluar"
   echo
 }
 
 main() {
+  if [ "${1:-}" != "" ]; then
+    case "$1" in
+      --setup)   setup_awal ;;
+      --deploy)  build_dan_jalankan ;;
+      --app)     build_dan_jalankan_app ;;
+      --migrate) migrasi_db ;;
+      --seed)    seed_db ;;
+      --start)   start_semua ;;
+      --stop)    stop_semua ;;
+      --restart) restart_semua ;;
+      --status)  cek_kesehatan ;;
+      --backup)  backup_semua ;;
+      *)
+        echo "Penggunaan: $0 [--setup|--deploy|--app|--migrate|--seed|--start|--stop|--restart|--status|--backup]"
+        exit 1
+        ;;
+    esac
+    exit $?
+  fi
+
   while true; do
     tampilkan_menu
     read -r -p "Pilih menu: " pilihan
     case "$pilihan" in
       1) setup_awal ;;
       2) build_dan_jalankan ;;
-      3) migrasi_db ;;
-      4) seed_db ;;
-      5) status_container ;;
-      6) lihat_log ;;
-      7) restart_semua ;;
-      8) stop_semua ;;
-      9) backup_semua ;;
-      10) restore_semua ;;
-      11) cek_kesehatan ;;
-      12) reset_total ;;
-      13) ssl_cert_menu ;;
+      3) build_dan_jalankan_app ;;
+      4) migrasi_db ;;
+      5) seed_db ;;
+      6) status_container ;;
+      7) lihat_log ;;
+      8) start_semua ;;
+      9) stop_semua ;;
+      10) restart_semua ;;
+      11) backup_semua ;;
+      12) restore_semua ;;
+      13) cek_kesehatan ;;
+      14) reset_total ;;
+      15) ssl_cert_menu ;;
       0) echo "Sampai jumpa."; exit 0 ;;
       *) warn "Pilihan tidak valid." ;;
     esac
