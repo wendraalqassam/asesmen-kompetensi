@@ -77,6 +77,17 @@ env_kosong() {
 # user bisa perbaiki (mis. jalankan installer resmi Docker) lalu coba lagi
 # tanpa keluar dari script.
 cek_prasyarat() {
+  # Peringatan khusus WSL bila di-clone di /mnt/c (filesystem Windows NTFS)
+  if grep -qi microsoft /proc/version 2>/dev/null; then
+    case "$ROOT_DIR" in
+      /mnt/*)
+        warn "Terdeteksi berjalan di WSL pada folder Windows ($ROOT_DIR)."
+        warn "Sangat disarankan memindahkan folder proyek ke home Linux WSL (mis. ~/asesmen-kompetensi)"
+        warn "agar permission database PostgreSQL (./data/postgres) tidak bermasalah di NTFS."
+        ;;
+    esac
+  fi
+
   if ! command -v docker >/dev/null 2>&1; then
     gagal "Docker Engine tidak ditemukan di server ini."
     warn "Install resmi (Ubuntu/Debian dkk.), jalankan sbg root atau user dgn sudo:"
