@@ -277,7 +277,7 @@ done
 ok "PostgreSQL siap."
 
 info "Memastikan bucket MinIO (jpt-seleksi) tersedia..."
-$DC_CMD --profile tooling run --rm mc || warn "Gagal inisialisasi bucket MinIO."
+$DC_CMD --profile tooling run --rm tooling npm run init-bucket || $DC_CMD --profile tooling run --rm mc || warn "Gagal inisialisasi bucket MinIO."
 
 info "Menjalankan migrasi skema database (prisma migrate deploy)..."
 $DC_CMD --profile tooling run --rm tooling npx prisma migrate deploy || { gagal "Migrasi database gagal."; exit 1; }

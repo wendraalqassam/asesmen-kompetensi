@@ -21,7 +21,8 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "buat-user": "tsx scripts/buat-user.ts",
-    "buat-sertifikat-ttd": "tsx scripts/buat-sertifikat-ttd.ts"
+    "buat-sertifikat-ttd": "tsx scripts/buat-sertifikat-ttd.ts",
+    "init-bucket": "tsx scripts/init-bucket.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

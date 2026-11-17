@@ -450,7 +450,7 @@ build_dan_jalankan() {
   ok "PostgreSQL siap."
 
   info "Membuat bucket MinIO (kalau belum ada)..."
-  $DC --profile tooling run --rm mc || warn "Gagal memastikan bucket MinIO — cek kredensial MINIO_ROOT_* di .env."
+  $DC --profile tooling run --rm tooling npm run init-bucket || $DC --profile tooling run --rm mc || warn "Gagal memastikan bucket MinIO — cek kredensial MINIO_ROOT_* di .env."
 
   info "Migrasi skema database..."
   $DC --profile tooling run --rm tooling npx prisma migrate deploy || { gagal "Migrasi gagal."; return 1; }

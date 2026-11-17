@@ -53,7 +53,10 @@ async function cekMinio(): Promise<HasilCek> {
   const mulai = Date.now();
   try {
     const ada = await denganTimeout(minio.bucketExists(BUCKET));
-    if (!ada) return { nama: "MinIO", ok: false, detail: `bucket "${BUCKET}" tidak ditemukan`, wajib: true };
+    if (!ada) {
+      await denganTimeout(minio.makeBucket(BUCKET));
+      return { nama: "MinIO", ok: true, detail: `terhubung, bucket "${BUCKET}" dibuat otomatis (${Date.now() - mulai}ms)`, wajib: true };
+    }
     return { nama: "MinIO", ok: true, detail: `terhubung, bucket "${BUCKET}" ada (${Date.now() - mulai}ms)`, wajib: true };
   } catch (err) {
     return { nama: "MinIO", ok: false, detail: pesanError(err), wajib: true };

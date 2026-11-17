@@ -114,7 +114,7 @@ services:
     restart: always
 
   minio:
-    image: quay.io/minio/minio:latest
+    image: pgsty/silo:latest
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-jpt-minio}
@@ -127,9 +127,9 @@ services:
     restart: always
 
   # Buat bucket MinIO sekali jalan lalu keluar (bukan service jangka panjang) —
-  # dipanggil installer via `docker compose run --rm mc`.
+  # dipanggil installer via `docker compose run --rm mc` atau `npm run init-bucket`.
   mc:
-    image: quay.io/minio/mc:latest
+    image: pgsty/mc:latest
     profiles: ["tooling"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-jpt-minio}
@@ -138,13 +138,13 @@ services:
     entrypoint:
       - sh
       - -c
-      - mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" && mc mb --ignore-existing "local/$$MINIO_BUCKET"
+      - (mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" 2>/dev/null || mcli alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD") && (mc mb --ignore-existing "local/$$MINIO_BUCKET" 2>/dev/null || mcli mb --ignore-existing "local/$$MINIO_BUCKET")
     depends_on:
       - minio
 
   # Image yang sama dgn `app` tapi berhenti di stage "builder" (masih punya
   # devDependencies: prisma CLI, tsx, node-forge) — dipakai installer utk
-  # migrate/seed/generate sertifikat TTD/generate kunci PASETO, tanpa perlu
+  # migrate/seed/generate sertifikat TTD/generate kunci PASETO/init bucket, tanpa perlu
   # Node.js terpasang di host. Tidak ikut naik saat `docker compose up`.
   tooling:
     build:
@@ -154,10 +154,16 @@ services:
     environment:
       DATABASE_URL: postgresql://jpt:${POSTGRES_PASSWORD:-jpt_dev_password}@postgres:5432/jpt_seleksi
       TTD_CERT_PASSPHRASE: ${TTD_CERT_PASSPHRASE:-ganti-passphrase-ini}
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: "9000"
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-jpt-minio}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minio_dev_password}
+      MINIO_BUCKET: ${MINIO_BUCKET:-jpt-seleksi}
     volumes:
       - ./certs:/app/certs
     depends_on:
       - postgres
+      - minio
 
 networks:
   default:
