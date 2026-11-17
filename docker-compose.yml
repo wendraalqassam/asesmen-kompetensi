@@ -36,6 +36,10 @@ services:
       PASETO_SERVICE_SECRET_KEY: ${PASETO_SERVICE_SECRET_KEY:?wajib di-set}
       APP_URL: ${APP_URL:-http://localhost}
       TTD_CERT_PASSPHRASE: ${TTD_CERT_PASSPHRASE:?wajib di-set}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+      SUPER_ADMIN_NAMA: ${SUPER_ADMIN_NAMA:-}
+      SUPER_ADMIN_USERNAME: ${SUPER_ADMIN_USERNAME:-}
     volumes:
       # Sertifikat TTD (certs/ttd-dev.p12) dibaca app saat tanda tangan dokumen —
       # tanpa ini container akan gagal (ENOENT) begitu fitur TTD dipakai.
@@ -159,6 +163,10 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-jpt-minio}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minio_dev_password}
       MINIO_BUCKET: ${MINIO_BUCKET:-jpt-seleksi}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+      SUPER_ADMIN_NAMA: ${SUPER_ADMIN_NAMA:-}
+      SUPER_ADMIN_USERNAME: ${SUPER_ADMIN_USERNAME:-}
     volumes:
       - ./certs:/app/certs
     depends_on:

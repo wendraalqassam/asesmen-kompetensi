@@ -61,7 +61,7 @@ async function bootstrapSuperAdmin() {
   const email = process.env.SUPER_ADMIN_EMAIL;
   const password = process.env.SUPER_ADMIN_PASSWORD;
   if (!email || !password) {
-    console.log("SUPER_ADMIN_EMAIL/SUPER_ADMIN_PASSWORD tidak diset — lewati bootstrap akun super admin.");
+    console.log("[seed] SUPER_ADMIN_EMAIL/SUPER_ADMIN_PASSWORD tidak diset — lewati bootstrap akun super admin.");
     return;
   }
 
@@ -69,15 +69,31 @@ async function bootstrapSuperAdmin() {
   const username = process.env.SUPER_ADMIN_USERNAME ?? "superadmin";
   const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
 
-  await prisma.user.upsert({
-    where: { email: email.toLowerCase() },
-    update: { nama, username, passwordHash, role: UserRole.super_admin, isActive: true },
-    create: { nama, email: email.toLowerCase(), username, passwordHash, role: UserRole.super_admin },
-  });
-  console.log(`Akun super admin (${email}) dipastikan ada & sinkron dengan .env.`);
+  const existingByEmail = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  const existingByUsername = await prisma.user.findUnique({ where: { username } });
+
+  if (existingByEmail) {
+    await prisma.user.update({
+      where: { id: existingByEmail.id },
+      data: { nama, username, passwordHash, role: UserRole.super_admin, isActive: true },
+    });
+    console.log(`[seed] Akun super admin (${email}) dipastikan ada & diperbarui.`);
+  } else if (existingByUsername) {
+    await prisma.user.update({
+      where: { id: existingByUsername.id },
+      data: { nama, email: email.toLowerCase(), passwordHash, role: UserRole.super_admin, isActive: true },
+    });
+    console.log(`[seed] Akun super admin (username: ${username}) diperbarui dengan email ${email}.`);
+  } else {
+    await prisma.user.create({
+      data: { nama, email: email.toLowerCase(), username, passwordHash, role: UserRole.super_admin, isActive: true },
+    });
+    console.log(`[seed] Akun super admin (${email}) berhasil dibuat.`);
+  }
 }
 
 async function main() {
+  console.log("[seed] Memperbarui Master Data Kompetensi...");
   for (const k of KOMPETENSI) {
     await prisma.kompetensi.upsert({
       where: { id: k.id },
@@ -86,10 +102,17 @@ async function main() {
     });
   }
 
+  console.log("[seed] Memperbarui Master Data Metode...");
   for (const m of METODE) {
-    await prisma.metode.upsert({ where: { id: m.id }, update: m, create: m });
+    const { id, ...dataTanpaId } = m;
+    await prisma.metode.upsert({
+      where: { id },
+      update: dataTanpaId,
+      create: m,
+    });
   }
 
+  console.log("[seed] Memperbarui Metode Kompetensi...");
   for (const [metodeId, sel] of Object.entries(METODE_KOMPETENSI)) {
     for (const s of sel) {
       await prisma.metodeKompetensi.upsert({
@@ -100,25 +123,27 @@ async function main() {
     }
   }
 
+  console.log("[seed] Memperbarui Pengaturan Aplikasi (App Settings)...");
   for (const s of APP_SETTINGS) {
     await prisma.appSetting.upsert({
       where: { key: s.key },
-      update: {},
+      update: { value: s.value },
       create: s,
     });
   }
 
+  console.log("[seed] Memproses Akun Super Admin...");
   await bootstrapSuperAdmin();
 
-  // Akun admin/asesor/pimpinan dibuat lewat fitur Manajemen Pengguna (butuh
-  // login sbg admin/super_admin terlebih dahulu) — tidak di-seed di sini.
-
-  console.log("Seed data master selesai.");
+  console.log("[seed] Seed data master selesai.");
 }
 
 main()
   .catch((e) => {
-    console.error(e);
+    console.error("[SEED ERROR]", e);
+    if (e && typeof e === "object" && "cause" in e) {
+      console.error("[SEED CAUSE]", (e as { cause: unknown }).cause);
+    }
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());
