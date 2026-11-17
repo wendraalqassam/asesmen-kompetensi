@@ -38,9 +38,15 @@ export async function login(
   input: unknown,
 ): Promise<{ token: string; refreshSessionId: string; role: Role } | null> {
   const { username, password } = LoginSchema.parse(input);
+  const u = username.trim();
 
   const user = await db.user.findFirst({
-    where: { username: { equals: username.trim(), mode: "insensitive" } },
+    where: {
+      OR: [
+        { username: { equals: u, mode: "insensitive" } },
+        { email: { equals: u, mode: "insensitive" } },
+      ],
+    },
   });
   const hashUntukVerifikasi = user?.isActive ? user.passwordHash : await hashPalsuPromise;
   const passwordValid = await argon2.verify(hashUntukVerifikasi, password);
