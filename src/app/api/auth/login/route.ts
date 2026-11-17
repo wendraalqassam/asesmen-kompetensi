@@ -25,9 +25,10 @@ export async function POST(req: NextRequest) {
   }
 
   const res = NextResponse.json({ ok: true, role: hasil.role });
+  const isHttps = req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
   const cookieDasar = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     sameSite: "lax" as const,
     path: "/",
   };
