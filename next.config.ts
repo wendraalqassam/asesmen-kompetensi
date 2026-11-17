@@ -32,7 +32,7 @@ const nextConfig: NextConfig = {
   output: "standalone", // build ringkas untuk image Docker
   poweredByHeader: false,
   devIndicators: false,
-  allowedDevOrigins: ["asesmen.arindra.online"],
+  allowedDevOrigins: ["asesmen.arindra.online", "asesmen-penilaian.arindra.online"],
   experimental: {
     serverActions: {
       bodySizeLimit: "50mb",
