@@ -127,14 +127,14 @@ async function main() {
         update: {
           namaLevel: lvl.namaLevel,
           deskripsi: lvl.deskripsi,
-          indikator: lvl.indikator,
+          indikator: lvl.indikator as unknown as string[],
         },
         create: {
           kompetensiId: item.id,
           level: lvl.level,
           namaLevel: lvl.namaLevel,
           deskripsi: lvl.deskripsi,
-          indikator: lvl.indikator,
+          indikator: lvl.indikator as unknown as string[],
         },
       });
     }

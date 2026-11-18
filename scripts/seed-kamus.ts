@@ -1,13 +1,23 @@
 // Seed Data Master Kamus Kompetensi ASN (Sesuai Database Development)
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaClient, type KategoriKompetensi } from "../src/generated/prisma/client";
 
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
-});
+export interface ItemKamusSeed {
+  id: number;
+  kode: string;
+  nama: string;
+  kategori: KategoriKompetensi;
+  definisi: string;
+  levels: {
+    level: number;
+    namaLevel: string;
+    deskripsi: string;
+    indikator: string[];
+  }[];
+}
 
-export const KAMUS_KOMPETENSI_DATA = [
+export const KAMUS_KOMPETENSI_DATA: ItemKamusSeed[] = [
   {
     "id": 1,
     "kode": "INT",
@@ -539,63 +549,70 @@ export const KAMUS_KOMPETENSI_DATA = [
       }
     ]
   }
-] as const;
+];
 
 async function main() {
-  console.log("[seed-kamus] Mulai sinkronisasi Kamus Kompetensi dari data development...");
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+  try {
+    console.log("[seed-kamus] Mulai sinkronisasi Kamus Kompetensi dari data development...");
 
-  for (const item of KAMUS_KOMPETENSI_DATA) {
-    console.log(`[seed-kamus] Memperbarui Kompetensi ${item.kode} - ${item.nama}...`);
-    await prisma.kompetensi.upsert({
-      where: { id: item.id },
-      update: {
-        kode: item.kode,
-        nama: item.nama,
-        kategori: item.kategori,
-        definisi: item.definisi,
-        urutan: item.id,
-      },
-      create: {
-        id: item.id,
-        kode: item.kode,
-        nama: item.nama,
-        kategori: item.kategori,
-        definisi: item.definisi,
-        urutan: item.id,
-      },
-    });
-
-    for (const lvl of item.levels) {
-      await prisma.kompetensiLevel.upsert({
-        where: {
-          kompetensiId_level: {
-            kompetensiId: item.id,
-            level: lvl.level,
-          },
-        },
+    for (const item of KAMUS_KOMPETENSI_DATA) {
+      console.log(`[seed-kamus] Memperbarui Kompetensi ${item.kode} - ${item.nama}...`);
+      await prisma.kompetensi.upsert({
+        where: { id: item.id },
         update: {
-          namaLevel: lvl.namaLevel,
-          deskripsi: lvl.deskripsi,
-          indikator: lvl.indikator as unknown as string[],
+          kode: item.kode,
+          nama: item.nama,
+          kategori: item.kategori,
+          definisi: item.definisi,
+          urutan: item.id,
         },
         create: {
-          kompetensiId: item.id,
-          level: lvl.level,
-          namaLevel: lvl.namaLevel,
-          deskripsi: lvl.deskripsi,
-          indikator: lvl.indikator as unknown as string[],
+          id: item.id,
+          kode: item.kode,
+          nama: item.nama,
+          kategori: item.kategori,
+          definisi: item.definisi,
+          urutan: item.id,
         },
       });
-    }
-  }
 
-  const totalLevel = await prisma.kompetensiLevel.count();
-  console.log(`[seed-kamus] Selesai! Total ${totalLevel} level indikator berhasil disinkronkan.`);
+      for (const lvl of item.levels) {
+        await prisma.kompetensiLevel.upsert({
+          where: {
+            kompetensiId_level: {
+              kompetensiId: item.id,
+              level: lvl.level,
+            },
+          },
+          update: {
+            namaLevel: lvl.namaLevel,
+            deskripsi: lvl.deskripsi,
+            indikator: lvl.indikator,
+          },
+          create: {
+            kompetensiId: item.id,
+            level: lvl.level,
+            namaLevel: lvl.namaLevel,
+            deskripsi: lvl.deskripsi,
+            indikator: lvl.indikator,
+          },
+        });
+      }
+    }
+
+    const totalLevel = await prisma.kompetensiLevel.count();
+    console.log(`[seed-kamus] Selesai! Total ${totalLevel} level indikator berhasil disinkronkan.`);
+  } finally {
+    await prisma.$disconnect();
+  }
 }
 
-main()
-  .catch((e) => {
+if (process.argv[1]?.includes("seed-kamus")) {
+  main().catch((e) => {
     console.error("[seed-kamus] Gagal:", e);
     process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+  });
+}
