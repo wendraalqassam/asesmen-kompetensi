@@ -175,6 +175,45 @@ export function KamusKompetensiView({ daftarKompetensi, isAdmin }: Props) {
                 hasilFilter.map((kompetensi) => {
                   const levelsUrut = [...kompetensi.levels].sort((a, b) => a.level - b.level);
 
+                  if (levelsUrut.length === 0) {
+                    return (
+                      <tr
+                        key={kompetensi.id}
+                        className="border-b border-slate-300 dark:border-slate-700 transition-colors"
+                      >
+                        <td className="border border-slate-300 dark:border-slate-700 bg-background dark:bg-card p-3 sm:p-4 text-foreground align-top">
+                          <div className="flex flex-col gap-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-muted text-foreground border">
+                                  {kompetensi.kode}
+                                </span>
+                                <h3 className="font-bold text-sm sm:text-base leading-tight">
+                                  {kompetensi.nama}
+                                </h3>
+                              </div>
+                              {isAdmin && <DialogEditKamus kompetensi={kompetensi} />}
+                            </div>
+                            <div>
+                              <BadgeKategoriKompetensi kategori={kompetensi.kategori} />
+                            </div>
+                            {kompetensi.definisi && (
+                              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                {kompetensi.definisi}
+                              </p>
+                            )}
+                          </div>
+                        </td>
+                        <td
+                          colSpan={4}
+                          className="border border-slate-300 dark:border-slate-700 p-6 text-center text-muted-foreground italic"
+                        >
+                          Belum ada level & indikator tersimpan. {isAdmin && "Klik 'Ubah Kamus' untuk melengkapi."}
+                        </td>
+                      </tr>
+                    );
+                  }
+
                   // Hitung total baris yang dibutuhkan oleh kompetensi ini
                   const totalBarisKompetensi = levelsUrut.reduce((total, lvl) => {
                     return total + Math.max(lvl.indikator.length, 1);

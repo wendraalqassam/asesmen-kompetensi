@@ -92,14 +92,52 @@ async function bootstrapSuperAdmin() {
   }
 }
 
+import { KAMUS_KOMPETENSI_DATA } from "../scripts/seed-kamus";
+
 async function main() {
-  console.log("[seed] Memperbarui Master Data Kompetensi...");
-  for (const k of KOMPETENSI) {
+  console.log("[seed] Memperbarui Master Data Kamus Kompetensi (Level 1-5)...");
+  for (const item of KAMUS_KOMPETENSI_DATA) {
     await prisma.kompetensi.upsert({
-      where: { id: k.id },
-      update: { kode: k.kode, nama: k.nama, urutan: k.id, kategori: k.kategori },
-      create: { ...k, urutan: k.id },
+      where: { id: item.id },
+      update: {
+        kode: item.kode,
+        nama: item.nama,
+        kategori: item.kategori,
+        definisi: item.definisi,
+        urutan: item.id,
+      },
+      create: {
+        id: item.id,
+        kode: item.kode,
+        nama: item.nama,
+        kategori: item.kategori,
+        definisi: item.definisi,
+        urutan: item.id,
+      },
     });
+
+    for (const lvl of item.levels) {
+      await prisma.kompetensiLevel.upsert({
+        where: {
+          kompetensiId_level: {
+            kompetensiId: item.id,
+            level: lvl.level,
+          },
+        },
+        update: {
+          namaLevel: lvl.namaLevel,
+          deskripsi: lvl.deskripsi,
+          indikator: lvl.indikator,
+        },
+        create: {
+          kompetensiId: item.id,
+          level: lvl.level,
+          namaLevel: lvl.namaLevel,
+          deskripsi: lvl.deskripsi,
+          indikator: lvl.indikator,
+        },
+      });
+    }
   }
 
   console.log("[seed] Memperbarui Master Data Metode...");
