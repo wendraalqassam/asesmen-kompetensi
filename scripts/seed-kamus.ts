@@ -1,5 +1,4 @@
-// Seed Data Master Kamus Kompetensi ASN (Permenpan RB No. 38/2017)
-// Level 1 s.d. Level 5 untuk 9 Kompetensi Manajerial & Sosial Kultural
+// Seed Data Master Kamus Kompetensi ASN (Sesuai Database Development)
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
@@ -10,549 +9,540 @@ const prisma = new PrismaClient({
 
 export const KAMUS_KOMPETENSI_DATA = [
   {
-    id: 1,
-    kode: "INT",
-    nama: "Integritas",
-    kategori: "manajerial" as const,
-    definisi:
-      "Konsisten berperilaku selaras dengan nilai, norma dan/atau etika organisasi, dan jujur dalam hubungan dengan manajemen, rekan kerja, bawahan langsung, dan pemangku kepentingan, menciptakan budaya etika tinggi, bertanggungjawab atas tindakan atau keputusan beserta risiko yang menyertainya.",
-    levels: [
+    "id": 1,
+    "kode": "INT",
+    "nama": "Integritas",
+    "kategori": "manajerial",
+    "definisi": "Konsisten berperilaku selaras dengan nilai, norma dan/atau etika organisasi, dan jujur dalam hubungan dengan manajemen, rekan kerja, bawahan langsung, dan pemangku kepentingan, menciptakan budaya etika tinggi, bertanggungjawab atas tindakan atau keputusan beserta risiko yang menyertainya.",
+    "levels": [
       {
-        level: 1,
-        namaLevel: "Mengingatkan, mengajak bertindak sesuai nilai/norma",
-        deskripsi: "Mampu bertingkah laku sesuai perkataan, berkata jujur, dan menerapkan aturan kode etik di lingkungan kerja sehari-hari.",
-        indikator: [
-          "1.1 Bertingkah laku sesuai dengan perkataan; berkata jujur dalam proses kerja sehari-hari.",
-          "1.2 Melaksanakan peraturan dan kode etik organisasi di lingkungan kerja, tidak menjanjikan/memberikan sesuatu yang bertentangan dengan aturan.",
-          "1.3 Tidak menyalahgunakan wewenang dan fasilitas jabatan untuk kepentingan pribadi atau golongan.",
-        ],
+        "level": 1,
+        "namaLevel": "Mampu bertindak sesuai nilai, norma, etika organisasi dalam kapasitas pribadi.",
+        "deskripsi": "Mampu bertindak sesuai nilai, norma, etika organisasi dalam kapasitas pribadi.",
+        "indikator": [
+          "1.1. Bertingkah laku sesuai dengan perkataan; berkata sesuai dengan fakta.",
+          "1.2. Melaksanakan peraturan, kode etik organisasi dalam lingkungan kerja sehari-hari, pada tataran individu/pribadi.",
+          "1.3. Tidak menjanjikan/memberikan yang bertentangan dengan organisasi."
+        ]
       },
       {
-        level: 2,
-        namaLevel: "Menerapkan norma secara konsisten dalam unit kerja",
-        deskripsi: "Menerapkan norma secara konsisten dalam setiap situasi pada unit kerja dan mengingatkan rekan kerja agar patuh pada kode etik.",
-        indikator: [
-          "2.1 Mengingatkan rekan kerja untuk bertindak sesuai dengan nilai, norma, dan etika organisasi dalam segala situasi.",
-          "2.2 Menerapkan norma-norma secara konsisten dalam setiap situasi pada unit kerja/kelompok kerjanya.",
-          "2.3 Memberikan informasi yang dapat dipercaya dan transparan sesuai dengan etika organisasi.",
-        ],
+        "level": 2,
+        "namaLevel": "Mampu mengingatkan, mengajak rekan kerja untuk bertindak sesuai nilai, norma, dan etika organisasi.",
+        "deskripsi": "Mampu mengingatkan, mengajak rekan kerja untuk bertindak sesuai nilai, norma, dan etika organisasi.",
+        "indikator": [
+          "2.1. Mengingatkan rekan kerja untuk bertindak sesuai dengan nilai, norma, dan etika organisasi dalam segala situasi dan kondisi; Mengajak orang lain untuk bertindak sesuai etika dan kode etik.",
+          "2.2. Menerapkan norma-norma konsisten dalam setiap situasi, pada unit kerja terkecil/kelompok kerjanya.",
+          "2.3. Memberikan informasi yang dapat dipercaya sesuai dengan etika organisasi."
+        ]
       },
       {
-        level: 3,
-        namaLevel: "Memastikan & menanamkan keyakinan bersama",
-        deskripsi: "Memastikan dan menanamkan keyakinan bersama agar anggota yang dipimpin bertindak sesuai nilai, norma, dan etika organisasi dalam lingkup formal.",
-        indikator: [
-          "3.1 Memastikan anggota yang dipimpin bertindak sesuai dengan nilai, norma, dan etika organisasi dalam segala situasi dan kondisi.",
-          "3.2 Mampu memberi apresiasi dan teguran objektif bagi anggota yang dipimpin agar bertindak selaras dengan kode etik.",
-          "3.3 Melakukan monitoring dan evaluasi berkala terhadap penerapan kode etik perilaku di unit kerjanya.",
-        ],
+        "level": 3,
+        "namaLevel": "Mampu memastikan, menanamkan keyakinan bersama agar anggota yang dipimpin bertindak sesuai nilai, norma, dan etika organisasi, dalam lingkup formal.",
+        "deskripsi": "Mampu memastikan, menanamkan keyakinan bersama agar anggota yang dipimpin bertindak sesuai nilai, norma, dan etika organisasi, dalam lingkup formal.",
+        "indikator": [
+          "3.1. Memastikan anggota yang dipimpin bertindak sesuai dengan nilai, norma, dan etika organisasi dalam segala situasi dan kondisi.",
+          "3.2. Mampu untuk memberi apresiasi dan teguran bagi anggota yang dipimpin agar bertindak selaras dengan nilai, norma,dan etika organisasi dalam segala situasi dan kondisi.",
+          "3.3. Melakukan monitoring dan evaluasi terhadap penerapan sikap integritas di dalam unit kerja yang dipimpin."
+        ]
       },
       {
-        level: 4,
-        namaLevel: "Menciptakan iklim kerja kepatuhan etika",
-        deskripsi: "Menciptakan situasi kerja yang mendorong kepatuhan pada nilai, norma, dan etika organisasi secara konsisten pada lingkup instansi.",
-        indikator: [
-          "4.1 Menciptakan iklim kerja yang menerapkan nilai, norma, dan etika organisasi secara konsisten dalam unit kerja yang dipimpinnya.",
-          "4.2 Menjaga komitmen dan integritas pegawai di lingkungan unit kerjanya di tengah dinamika eksternal.",
-          "4.3 Mengembangkan aturan dan petunjuk pelaksanaan etika organisasi yang adaptif terhadap perkembangan.",
-        ],
+        "level": 4,
+        "namaLevel": "Mampu menciptakan situasi kerja yang mendorong kepatuhan pada nilai, norma, dan etika organisasi.",
+        "deskripsi": "Mampu menciptakan situasi kerja yang mendorong kepatuhan pada nilai, norma, dan etika organisasi.",
+        "indikator": [
+          "4.1. Menciptakan situasi kerja yang mendorong seluruh pemangku kepentingan mematuhi nilai, norma, dan etika organisasi dalam segala situasi dan kondisi.",
+          "4.2. Mendukung dan menerapkan prinsip moral dan standar etika yang tinggi, serta berani menanggung konsekuensinya.",
+          "4.3. Berani melakukan koreksi atau mengambil tindakan atas penyimpangan kode etik/nilai-nilai yang dilakukan oleh orang lain, pada tataran lingkup kerja setingkat instansi meskipun ada resiko."
+        ]
       },
       {
-        level: 5,
-        namaLevel: "Menjadi role model tingkat nasional",
-        deskripsi: "Menjadi panutan (role model) dalam penerapan nilai, norma, dan etika organisasi di tingkat nasional/organisasi.",
-        indikator: [
-          "5.1 Menjadi role model dalam penerapan nilai, norma, dan etika organisasi di tingkat nasional/organisasi.",
-          "5.2 Menciptakan konsep, sistem, dan mekanisme penegakan integritas dalam skala organisasi/nasional.",
-          "5.3 Menjaga konsistensi penerapan nilai dan etika pada tingkat kebijakan strategis nasional.",
-        ],
-      },
-    ],
+        "level": 5,
+        "namaLevel": "Mampu menjadi role model dalam penerapan standar keadilan dan etika di tingkat nasional.",
+        "deskripsi": "Mampu menjadi role model dalam penerapan standar keadilan dan etika di tingkat nasional.",
+        "indikator": [
+          "5.1. Mempertahankan tingkat standar keadilan dan etika yang tinggi dalam perkataan dan tindakan sehari-hari yang dipatuhi oleh seluruh pemangku kepentingan pada lingkup instansi yang dipimpinnya.",
+          "5.2. Menjadi “role model”/keteladanan dalam penerapan standar keadilan dan etika yang tinggi di tingkat nasional.",
+          "5.3. Membuat konsep kebijakan dan strategi penerapan sikap integritas dalam pelaksanaan tugas dan norma-norma yang sejalan dengan nilai strategis organisasi."
+        ]
+      }
+    ]
   },
   {
-    id: 2,
-    kode: "KS",
-    nama: "Kerja Sama",
-    kategori: "manajerial" as const,
-    definisi:
-      "Kemampuan menjalin, membina, mempertahankan hubungan kerja yang efektif, memiliki komitmen saling membantu dalam menyelesaikan tugas, dan mengoptimalkan segala sumberdaya untuk mencapai tujuan strategis organisasi.",
-    levels: [
+    "id": 2,
+    "kode": "KS",
+    "nama": "Kerjasama",
+    "kategori": "manajerial",
+    "definisi": "Kemampuan menjalin, membina, mempertahankan hubungan kerja yang efektif, memiliki komitmen saling membantu dalam penyelesaian tugas, dan mengoptimalkan segala sumberdaya untuk mencapai tujuan strategis organisasi.",
+    "levels": [
       {
-        level: 1,
-        namaLevel: "Berpartisipasi dalam kelompok kerja",
-        deskripsi: "Berpartisipasi sebagai anggota tim yang baik, melakukan tugas bagiannya, dan mendukung keputusan kelompok kerja.",
-        indikator: [
-          "1.1 Berpartisipasi aktif sebagai anggota tim, melaksanakan tugas yang menjadi tanggung jawabnya dengan baik.",
-          "1.2 Mendengarkan dan menghargai masukan orang lain serta membagikan informasi yang relevan kepada tim.",
-          "1.3 Menjalin interaksi kerja yang kooperatif untuk menyelesaikan target kelompok.",
-        ],
+        "level": 1,
+        "namaLevel": "Berpartisipasi dalam kelompok kerja.",
+        "deskripsi": "Berpartisipasi dalam kelompok kerja.",
+        "indikator": [
+          "1.1. Berpartisipasi sebagai anggota tim yang baik, melakukan tugas/bagiannya, dan mendukung keputusan tim.",
+          "1.2. Mendengarkan dan menghargai masukan dari orang lain dan memberikan usulan-usulan bagi kepentingan tim.",
+          "1.3. Mampu menjalin interaksi sosial untuk penyelesaian tugas."
+        ]
       },
       {
-        level: 2,
-        namaLevel: "Menumbuhkan komitmen kerja sama tim",
-        deskripsi: "Membantu orang lain dalam menyelesaikan tugas dan menumbuhkan komitmen kerja sama yang solid dalam kelompok kerja.",
-        indikator: [
-          "2.1 Membantu rekan kerja dalam menyelesaikan tugas-tugas untuk mendukung tercapainya sasaran tim.",
-          "2.2 Berbagi pengetahuan, keahlian, dan informasi penting dengan anggota tim untuk memfasilitasi kerja sama.",
-          "2.3 Membangun komitmen bersama yang tinggi dalam mencapai tujuan dan tenggat waktu kelompok.",
-        ],
+        "level": 2,
+        "namaLevel": "Menumbuhkan tim kerja yang partisipatif dan efektif.",
+        "deskripsi": "Menumbuhkan tim kerja yang partisipatif dan efektif.",
+        "indikator": [
+          "2.1. Membantu orang lain dalam menyelesaikan tugas-tugas mereka untuk mendukung sasaran tim.",
+          "2.2. Berbagi informasi yang relevan atau bermanfaat pada anggota tim; mempertimbangkan masukan dan keahlian anggota dalam tim/kelompok kerja serta bersedia untuk belajar dari orang lain.",
+          "2.3. Membangun komitmen yang tinggi untuk menyelesaikan tugas tim."
+        ]
       },
       {
-        level: 3,
-        namaLevel: "Membangun kerja sama efektif lintas unit",
-        deskripsi: "Membentuk tim kerja yang sinergis, mengalokasikan peran proporsional, dan membangun aliansi kerja sama lintas unit kerja.",
-        indikator: [
-          "3.1 Memetakan kekuatan/kelemahan anggota tim dan membagi tanggung jawab secara proporsional.",
-          "3.2 Mengupayakan dan mengutamakan pengambilan keputusan tim berdasarkan konsensus bersama.",
-          "3.3 Membangun kemitraan dan koordinasi kerja sama yang efektif dengan unit kerja lain.",
-        ],
+        "level": 3,
+        "namaLevel": "Efektif membangun tim kerja untuk peningkatan kinerja organisasi.",
+        "deskripsi": "Efektif membangun tim kerja untuk peningkatan kinerja organisasi.",
+        "indikator": [
+          "3.1. Melihat kekuatan/kelemahan anggota tim, membentuk tim yang tepat, mengantisipasi kemungkinan hambatan, dan mencari solusi yang optimal.",
+          "3.2. Mengupayakan dan mengutamakan pengambilan keputusan berdasarkan usulan-usulan anggota tim/kelompok, bernegosiasi secara efektif untuk upaya penyelesaikan pekerjaan yang menjadi target kinerja kelompok dan/atau unit kerja.",
+          "3.3. Membangun aliansi dengan para pemangku kepentingan dalam rangka mendukung penyelesaian target kerja kelompok."
+        ]
       },
       {
-        level: 4,
-        namaLevel: "Membangun sinergi antar unit kerja instansi",
-        deskripsi: "Memfasilitasi integrasi dan sinergi antar fungsi/unit kerja, mengeliminasi ego sektoral menuju tujuan bersama organisasi.",
-        indikator: [
-          "4.1 Memfasilitasi integrasi dan sinergi antar unit kerja dalam lingkup instansi secara berkelanjutan.",
-          "4.2 Mengeliminasi ego sektoral dan mengarahkan kerja sama lintas fungsi menuju pencapaian visi organisasi.",
-          "4.3 Membangun jejaring kemitraan strategis dengan institusi pemangku kepentingan eksternal.",
-        ],
+        "level": 4,
+        "namaLevel": "Membangun komitmen tim, sinergi.",
+        "deskripsi": "Membangun komitmen tim, sinergi.",
+        "indikator": [
+          "4.1. Membangun sinergi antar unit kerja di lingkup instansi yang dipimpin.",
+          "4.2. Memfasilitasi kepentingan yang berbeda dari unit kerja lain sehingga tercipta sinergi dalam rangka pencapaian target kerja organisasi.",
+          "4.3. Mengembangkan sistem yang menghargai kerja sama antar unit, memberikan dukungan/semangat untuk memastikan tercapainya sinergi dalam rangka pencapaian target kerja organisasi."
+        ]
       },
       {
-        level: 5,
-        namaLevel: "Membangun sinergi strategis nasional",
-        deskripsi: "Menciptakan iklim kerja sama dan sinergi strategis berskala nasional/lintas instansi yang berdaya tahan tinggi.",
-        indikator: [
-          "5.1 Menciptakan iklim kerja sama dan sinergi strategis berskala nasional/lintas instansi.",
-          "5.2 Mengembangkan jaringan kerja sama global/lintas sektor yang mendukung kepentingan strategis negara.",
-          "5.3 Menjadi rujukan utama dalam penyelesaian konflik kepentingan dan pembangunan konsensus nasional.",
-        ],
-      },
-    ],
+        "level": 5,
+        "namaLevel": "Menciptakan situasi kerja sama secara konsisten, baik di dalam maupun di luar instansi.",
+        "deskripsi": "Menciptakan situasi kerja sama secara konsisten, baik di dalam maupun di luar instansi.",
+        "indikator": [
+          "5.1. Menciptakan hubungan kerja yang konstruktif dengan menerapkan norma/etos/nilai-nilai kerja yang baik di dalam dan di luar organisasi; meningkatkan produktivitas dan menjadi panutan dalam organisasi.",
+          "5.2. Secara konsisten menjaga sinergi agar pemangku kepentingan dapat bekerja sama dengan orang di dalam maupun di luar organisasi.",
+          "5.3. Membangun konsensus untuk menggabungkan sumberdaya dari berbagai pemangku kepentingan untuk tujuan bangsa dan negara."
+        ]
+      }
+    ]
   },
   {
-    id: 3,
-    kode: "KOM",
-    nama: "Komunikasi",
-    kategori: "manajerial" as const,
-    definisi:
-      "Kemampuan untuk menerangkan pandangan dan gagasan secara jelas, sistematis disertai argumentasi yang logis dengan cara-cara yang sesuai baik secara lisan maupun tertulis; memastikan pemahaman, mendengarkan secara aktif dan efektif, mempersuasi, meyakinkan dan mempertimbangkan pihak lain untuk mendukung pencapaian tujuan organisasi.",
-    levels: [
+    "id": 3,
+    "kode": "KOM",
+    "nama": "Komunikasi",
+    "kategori": "manajerial",
+    "definisi": "Kemampuan untuk menerangkan pandangan dan gagasan secara jelas, sistematis disertai argumentasi yang logis dengan cara-cara yang sesuai baik secara lisan maupun tertulis; memastikan pemahaman; mendengarkan aktif dan efektif; mempersuasi, meyakinkan dan membujuk orang lain dalam rangka mencapai tujuan organisasi.",
+    "levels": [
       {
-        level: 1,
-        namaLevel: "Menyampaikan informasi secara jelas & santun",
-        deskripsi: "Menyampaikan informasi secara terstruktur, lisan maupun tertulis, menggunakan bahasa yang santun dan memastikan pemahaman penerima.",
-        indikator: [
-          "1.1 Menyampaikan ide dan informasi secara lisan dan tertulis dengan jelas, ringkas, dan mudah dipahami.",
-          "1.2 Mendengarkan secara seksama dan memastikan pemahaman yang sama terhadap pesan yang disampaikan.",
-          "1.3 Menggunakan bahasa yang santun, profesional, dan menghargai norma komunikasi di tempat kerja.",
-        ],
+        "level": 1,
+        "namaLevel": "Menyampaikan informasi dengan jelas, lengkap, pemahaman yang sama.",
+        "deskripsi": "Menyampaikan informasi dengan jelas, lengkap, pemahaman yang sama.",
+        "indikator": [
+          "1.1. Menyampaikan informasi (data), pikiran atau pendapat dengan jelas, singkat dan tepat dengan menggunakan cara/media yang sesuai dan mengikuti alur yang logis.",
+          "1.2. Memastikan pemahaman yang sama atas instruksi yang diterima/diberikan.",
+          "1.3. Mampu melaksanakan kegiatan surat menyurat sesuai tata naskah organisasi."
+        ]
       },
       {
-        level: 2,
-        namaLevel: "Menggunakan gaya komunikasi yang adaptif",
-        deskripsi: "Menyesuaikan gaya komunikasi dengan karakteristik audiens, mendengarkan secara aktif, dan menyampaikan argumentasi yang persuasif.",
-        indikator: [
-          "2.1 Menyesuaikan gaya dan media komunikasi dengan karakteristik audiens penerima pesan.",
-          "2.2 Menunjukkan keterbukaan terhadap kritik dan saran serta mendengarkan secara aktif masukan pihak lain.",
-          "2.3 Menyusun dan menyampaikan argumentasi yang runtut, logis, dan meyakinkan rekan kerja.",
-        ],
+        "level": 2,
+        "namaLevel": "Aktif menjalankan komunikasi secara formal dan informal; Bersedia mendengarkan orang lain, menginterpretasikan pesan dengan respon yang sesuai, mampu menyusun materi presentasi, pidato, naskah, laporan, dll.",
+        "deskripsi": "Aktif menjalankan komunikasi secara formal dan informal; Bersedia mendengarkan orang lain, menginterpretasikan pesan dengan respon yang sesuai, mampu menyusun materi presentasi, pidato, naskah, laporan, dll.",
+        "indikator": [
+          "2.1. Menggunakan gaya komunikasi informal untuk meningkatkan hubungan profesional.",
+          "2.2. Mendengarkan pihak lain secara aktif; menangkap dan menginterpretasikan pesan-pesan dari orang lain, serta memberikan respon yang sesuai.",
+          "2.3. Membuat materi presentasi, pidato, draft naskah, laporan dll sesuai arahan pimpinan."
+        ]
       },
       {
-        level: 3,
-        namaLevel: "Berkomunikasi asertif & diplomatis",
-        deskripsi: "Menyampaikan pesan sensitif secara asertif dan diplomatis, menggalang dukungan serta membangun kesepakatan bersama.",
-        indikator: [
-          "3.1 Menyampaikan topik yang rumit atau sensitif dengan bahasa diplomatis, santun, dan asertif.",
-          "3.2 Memilih saluran komunikasi yang efektif untuk mempengaruhi dan menggalang komitmen para pemangku kepentingan.",
-          "3.3 Menjembatani perbedaan sudut pandang dan memfasilitasi tercapainya kesepakatan yang saling menguntungkan.",
-        ],
+        "level": 3,
+        "namaLevel": "Berkomunikasi secara asertif, terampil berkomunikasi lisan/tertulis untuk menyampaikan informasi yang sensitif/rumit/kompleks.",
+        "deskripsi": "Berkomunikasi secara asertif, terampil berkomunikasi lisan/tertulis untuk menyampaikan informasi yang sensitif/rumit/kompleks.",
+        "indikator": [
+          "3.1. Menyampaikan suatu informasi yang sensitif/rumit dengan cara penyampaian dan kondisi yang tepat, sehingga dapat dipahami dan diterima oleh pihak lain.",
+          "3.2. Menyederhanakan topik yang rumit dan sensitif sehingga lebih mudah dipahami dan diterima orang lain.",
+          "3.3. Membuat laporan tahunan/periodik/naskah/dokumen/proposal yang kompleks; membuat surat resmi yang sistematis dan tidak menimbulkan pemahaman yang berbeda; membuat proposal yang rinci dan lengkap."
+        ]
       },
       {
-        level: 4,
-        namaLevel: "Komunikasi strategis & multi-pihak",
-        deskripsi: "Mengkomunikasikan visi dan kebijakan strategis organisasi secara efektif, mengelola komunikasi publik dan reputasi instansi.",
-        indikator: [
-          "4.1 Mengkomunikasikan visi, arah kebijakan, dan program strategis instansi ke seluruh jajaran organisasi.",
-          "4.2 Mengelola komunikasi krisis dan menjaga citra/reputasi positif organisasi di mata publik dan media massa.",
-          "4.3 Bertindak sebagai juru bicara yang kredibel dalam forum formal multi-institusi.",
-        ],
+        "level": 4,
+        "namaLevel": "Mampu mengemukakan pemikiran multidimensi secara lisan dan tertulis untuk mendorong kesepakatan dengan tujuan meningkatkan kinerja secara keseluruhan.",
+        "deskripsi": "Mampu mengemukakan pemikiran multidimensi secara lisan dan tertulis untuk mendorong kesepakatan dengan tujuan meningkatkan kinerja secara keseluruhan.",
+        "indikator": [
+          "4.1. Mengintegrasikan informasi-informasi penting dari berbagai sumber dengan pihak lain untuk mendapatkan pemahaman yang sama.",
+          "4.2. Menuangkan pemikiran/konsep dari berbagai sudut pandang/multidimensi dalam bentuk tulisan formal.",
+          "4.3. Menyampaikan informasi secara persuasif untuk mendorong pemangku kepentingan sepakat pada langkah-langkah bersama dengan tujuan meningkatkan kinerja secara keseluruhan."
+        ]
       },
       {
-        level: 5,
-        namaLevel: "Inspirasi & komunikasi strategis nasional",
-        deskripsi: "Menginspirasi dan mempengaruhi arah kebijakan publik melalui komunikasi strategis di tingkat nasional dan internasional.",
-        indikator: [
-          "5.1 Menginspirasi dan mengarahkan opini publik serta pengambil kebijakan melalui orasi dan narasi strategis nasional.",
-          "5.2 Merancang arsitektur komunikasi kelembagaan yang modern, adaptif, dan transparan berskala nasional.",
-          "5.3 Membangun komunikasi diplomatik tingkat tinggi untuk memperkuat posisi strategis organisasi/negara.",
-        ],
-      },
-    ],
+        "level": 5,
+        "namaLevel": "Menggagas sistem komunikasi yang terbuka secara strategis untuk mencari solusi dengan tujuan meningkatkan kinerja.",
+        "deskripsi": "Menggagas sistem komunikasi yang terbuka secara strategis untuk mencari solusi dengan tujuan meningkatkan kinerja.",
+        "indikator": [
+          "5.1. Menghilangkan hambatan komunikasi, mampu berkomunikasi dalam isu-isu nasional yang memiliki resiko tinggi, menggalang hubungan dalam skala strategis di tingkat nasional.",
+          "5.2. Menggunakan saluran komunikasi formal dan non formal guna mencapai kesepakatan dengan tujuan meningkatkan kinerja di tingkat instansi/nasional.",
+          "5.3. Menggagas sistem komunikasi dengan melibatkan pemangku kepentingan sejak dini untuk mencari solusi dengan tujuan meningkatkan kinerja di tingkat instansi/nasional."
+        ]
+      }
+    ]
   },
   {
-    id: 4,
-    kode: "OPH",
-    nama: "Orientasi pada Hasil",
-    kategori: "manajerial" as const,
-    definisi:
-      "Kemampuan mempertahankan komitmen pribadi yang tinggi untuk menyelesaikan tugas, dapat diandalkan, bertanggung jawab, mampu secara sistematis mengidentifikasi risiko dan memacu kinerja mandiri serta tim di atas standar.",
-    levels: [
+    "id": 4,
+    "kode": "OPH",
+    "nama": "Orientasi pada Hasil",
+    "kategori": "manajerial",
+    "definisi": "Kemampuan mempertahankan komitmen pribadi yang tinggi untuk menyelesaikan tugas, dapat diandalkan, bertanggung jawab, mampu secara sistimatis mengidentifikasi risiko dan peluang dengan memperhatikan keterhubungan antara perencanaan dan hasil, keberhasilan organisasi.",
+    "levels": [
       {
-        level: 1,
-        namaLevel: "Menyelesaikan tugas sesuai standar",
-        deskripsi: "Bekerja tuntas, teliti, mematuhi standar mutu serta batas waktu yang ditetapkan, dan menunjukkan kegigihan dalam bekerja.",
-        indikator: [
-          "1.1 Menyelesaikan tugas dengan teliti, tuntas, dan tepat waktu sesuai standar mutu yang telah ditetapkan.",
-          "1.2 Proaktif memperbaiki kekeliruan kerja dan bertanggung jawab atas hasil penugasan yang diberikan.",
-          "1.3 Menunjukkan ketekunan dan kegigihan saat menghadapi kendala dalam rutinitas kerja harian.",
-        ],
+        "level": 1,
+        "namaLevel": "Bertanggung jawab untuk memenuhi standar kerja.",
+        "deskripsi": "Bertanggung jawab untuk memenuhi standar kerja.",
+        "indikator": [
+          "1.1. Menyelesaikan tugas dengan tuntas; dapat diandalkan.",
+          "1.2. Bekerja dengan teliti dan hati-hati guna meminimalkan kesalahan dengan mengacu pada standar kualitas (SOP).",
+          "1.3. Bersedia menerima masukan, mengikuti contoh cara bekerja yang lebih efektif, efisien di lingkungan kerjanya."
+        ]
       },
       {
-        level: 2,
-        namaLevel: "Menetapkan target kerja di atas standar",
-        deskripsi: "Menetapkan target kinerja mandiri yang menantang dan mengambil inisiatif perbaikan metode kerja demi hasil yang lebih optimal.",
-        indikator: [
-          "2.1 Menetapkan target pribadi yang melampaui ekspektasi standar dan berusaha keras mencapainya.",
-          "2.2 Berinisiatif mencari cara kerja baru yang lebih efisien dan mempercepat penyelesaian tugas.",
-          "2.3 Mengoptimalkan pemanfaatan waktu dan sumber daya untuk memaksimalkan capaian output.",
-        ],
+        "level": 2,
+        "namaLevel": "Berupaya meningkatkan hasil kerja pribadi yang lebih tinggi dari standar yang ditetapkan, mencari, mencoba metode alternatif untuk peningkatan kinerja.",
+        "deskripsi": "Berupaya meningkatkan hasil kerja pribadi yang lebih tinggi dari standar yang ditetapkan, mencari, mencoba metode alternatif untuk peningkatan kinerja.",
+        "indikator": [
+          "2.1. Menetapkan dan berupaya mencapai standar kerja pribadi yang lebih tinggi dari standar kerja yang ditetapkan organisasi.",
+          "2.2. Mencari, mencoba metode kerja alternatif untuk meningkatkan hasil kerjanya.",
+          "2.3. Memberi contoh kepada orang-orang di unit kerjanya untuk mencoba menerapkan metode kerja yang efektif yang sudah dilakukannya."
+        ]
       },
       {
-        level: 3,
-        namaLevel: "Mendorong kinerja tinggi unit kerja",
-        deskripsi: "Menetapkan target unit kerja yang menantang, membimbing tim, dan melakukan perbaikan proses kerja secara berkesinambungan.",
-        indikator: [
-          "3.1 Menetapkan target kinerja unit kerja yang terukur, ambisius, dan memotivasi tim untuk mencapainya.",
-          "3.2 Mengawal progres kerja tim, memberikan solusi atas hambatan, dan memastikan pencapaian target tepat waktu.",
-          "3.3 Mengevaluasi proses kerja untuk menghilangkan inefisiensi dan meningkatkan produktivitas unit secara berkelanjutan.",
-        ],
+        "level": 3,
+        "namaLevel": "Menetapkan target kerja yang menantang bagi unit kerja, memberi apresiasi dan teguran untuk mendorong kinerja.",
+        "deskripsi": "Menetapkan target kerja yang menantang bagi unit kerja, memberi apresiasi dan teguran untuk mendorong kinerja.",
+        "indikator": [
+          "3.1. Menetapkan target kinerja unit yang lebih tinggi dari target yang ditetapkan organisasi.",
+          "3.2. Memberikan apresiasi dan teguran untuk mendorong pencapaian hasil unit kerjanya.",
+          "3.3. Mengembangkan metode kerja yang lebih efektif dan efisien untuk mencapai target kerja unitnya."
+        ]
       },
       {
-        level: 4,
-        namaLevel: "Membangun budaya kinerja unggul instansi",
-        deskripsi: "Mengembangkan sistem manajemen kinerja yang memacu keunggulan organisasi, mengantisipasi risiko strategis, dan menjamin target tercapai.",
-        indikator: [
-          "4.1 Merancang sistem reward dan manajemen kinerja yang memicu budaya kompetisi positif dan prestasi tinggi di instansi.",
-          "4.2 Mengantisipasi risiko operasional dan strategis serta mengarahkan penyesuaian target organisasi secara tangkas.",
-          "4.3 Menjamin ketercapaian indikator kinerja utama (IKU) instansi sesuai dengan target perjanjian kinerja tahunan.",
-        ],
+        "level": 4,
+        "namaLevel": "Mendorong unit kerja mencapai target yang ditetapkan atau melebihi hasil kerja sebelumnya.",
+        "deskripsi": "Mendorong unit kerja mencapai target yang ditetapkan atau melebihi hasil kerja sebelumnya.",
+        "indikator": [
+          "4.1. Mendorong unit kerja di tingkat instansi untuk mencapai kinerja yang melebihi target yang ditetapkan.",
+          "4.2. Memantau dan mengevaluasi hasil kerja unitnya agar selaras dengan sasaran strategis instansi.",
+          "4.3. Mendorong pemanfaatan sumber daya bersama antar unit kerja dalam rangka meningkatkan efektifitas dan efisiensi pencaian target organisasi."
+        ]
       },
       {
-        level: 5,
-        namaLevel: "Menciptakan terobosan kinerja berdampak nasional",
-        deskripsi: "Menginisiasi terobosan strategis yang melipatgandakan dampak kinerja instansi bagi kemaslahatan masyarakat luas secara nasional.",
-        indikator: [
-          "5.1 Melakukan inovasi kebijakan terobosan yang meningkatkan efektivitas kinerja pemerintahan secara fundamental.",
-          "5.2 Menetapkan tolok ukur (benchmark) baru standar kinerja dan akuntabilitas sektor publik di tingkat nasional.",
-          "5.3 Membawa organisasi mencapai predikat terbaik dan menjadi rujukan kinerja unggul nasional.",
-        ],
-      },
-    ],
+        "level": 5,
+        "namaLevel": "Meningkatkan mutu pencapaian kerja organisasi.",
+        "deskripsi": "Meningkatkan mutu pencapaian kerja organisasi.",
+        "indikator": [
+          "5.1. Memastikan kualitas sesuai standar dan keberlanjutan hasil kerja organisasi yang memberi kontribusi pada pencapaian target prioritas nasional.",
+          "5.2. Memastikan tersedianya sumber daya organisasi untuk menjamin tercapainya target prioritas instansi/nasional.",
+          "5.3. Membuat kebijakan untuk menerapkan metode kerja yang lebih efektif-efisien dalam mencapai tujuan prioritas nasional."
+        ]
+      }
+    ]
   },
   {
-    id: 5,
-    kode: "PP",
-    nama: "Pelayanan Publik",
-    kategori: "manajerial" as const,
-    definisi:
-      "Kemampuan dalam melaksanakan tugas-tugas pemerintahan, pembangunan dan kegiatan pemenuhan kebutuhan pelayanan publik secara profesional, transparan, mengikuti standar pelayanan yang objektif, netral, tidak memihak, tidak diskriminatif, serta tidak terpengaruh kepentingan pribadi/kelompok/golongan/partai politik.",
-    levels: [
+    "id": 5,
+    "kode": "PP",
+    "nama": "Pelayanan Publik",
+    "kategori": "manajerial",
+    "definisi": "Kemampuan dalam melaksanakan tugas-tugas pemerintahan, pembangunan dan kegiatan pemenuhan kebutuhan pelayanan publik secara profesional, transparan,mengikuti standar pelayanan yang objektif, netral, tidak memihak, tidak diskriminatif, serta tidak terpengaruh kepentingan pribadi/kelompok/golongan/partai politik.",
+    "levels": [
       {
-        level: 1,
-        namaLevel: "Melayani sesuai standar operasional (SOP)",
-        deskripsi: "Melayani pemangku kepentingan dengan ramah, memberikan informasi akurat sesuai SOP, bersikap netral dan adil.",
-        indikator: [
-          "1.1 Melayani pemangku kepentingan dengan sopan, ramah, tulus, dan tanggap terhadap kebutuhan mereka.",
-          "1.2 Memberikan informasi yang transparan dan akurat sesuai prosedur operasional standar (SOP) yang berlaku.",
-          "1.3 Bersikap netral, tidak memihak, dan tidak membeda-bedakan latar belakang pengguna layanan.",
-        ],
+        "level": 1,
+        "namaLevel": "Menjalankan tugas mengikuti standar pelayanan.",
+        "deskripsi": "Menjalankan tugas mengikuti standar pelayanan.",
+        "indikator": [
+          "1.1. Mampu mengerjakan tugas-tugas dengan mengikuti standar pelayanan yang objektif, netral, tidak memihak, tidak diskriminatif, transparan, dan tidak terpengaruh kepentingan pribadi/kelompok/partai politik.",
+          "1.2. Melayani kebutuhan, permintaan, dan keluhan pemangku kepentingan.",
+          "1.3. Menyelesaikan masalah dengan tepat tanpa bersikap membela diri dalam kapasitas sebagai pelaksana pelayanan publik."
+        ]
       },
       {
-        level: 2,
-        namaLevel: "Meningkatkan kualitas layanan & tanggap keluhan",
-        deskripsi: "Memahami ekspektasi pengguna layanan, menangani komplain dengan empati dan cepat, serta mengusulkan perbaikan layanan.",
-        indikator: [
-          "2.1 Memahami kebutuhan penerima layanan dan berusaha memberikan kemudahan yang melampaui ekspektasi standar.",
-          "2.2 Menanggapi dan menyelesaikan keluhan atau aduan masyarakat secara cepat, tuntas, dan penuh empati.",
-          "2.3 Mengidentifikasi kekurangan pelayanan dan mengusulkan perbaikan alur pelayanan kepada atasan.",
-        ],
+        "level": 2,
+        "namaLevel": "Mampu mensupervisi/mengawasi/menyelia dan menjelaskan proses pelaksanaan tugas tugas pemerintahan/pelayanan publik secara transparan.",
+        "deskripsi": "Mampu mensupervisi/mengawasi/menyelia dan menjelaskan proses pelaksanaan tugas tugas pemerintahan/pelayanan publik secara transparan.",
+        "indikator": [
+          "2.1. Menunjukan sikap yakin dalam mengerjakan tugas-tugas pemerintahan/pelayanan publik, mampu menyelia dan menjelaskan secara obyektif bila ada yang mempertanyakan kebijakan yang diambil.",
+          "2.2. Secara aktif mencari informasi untuk mengenali kebutuhan pemangku kepentingan agar dapat menjalankan pelaksanaan tugas pemerintahan, pembangunan dan pelayanan publik secara cepat dan tanggap.",
+          "2.3. Mampu mengenali dan memanfaatkan kebiasaan, tatacara, situasi tertentu sehingga apa yang disampaikan menjadi perhatian pemangku kepentingan dalam hal penyelesaian tugas-tugas pemerintahan, pembangunan dan pelayanan publik."
+        ]
       },
       {
-        level: 3,
-        namaLevel: "Mengembangkan inovasi layanan unit kerja",
-        deskripsi: "Menciptakan terobosan layanan yang mempermudah akses masyarakat, menetapkan standar pelayanan prima, dan memonitor kepuasan.",
-        indikator: [
-          "3.1 Menciptakan inovasi pelayanan publik yang memotong birokrasi, mempercepat waktu proses, dan menghemat biaya.",
-          "3.2 Menerapkan standar pelayanan prima di unit kerjanya dan memastikan seluruh staf mematuhinya secara konsisten.",
-          "3.3 Memanfaatkan survei kepuasan masyarakat sebagai instrumen evaluasi perbaikan kualitas layanan berkala.",
-        ],
+        "level": 3,
+        "namaLevel": "Mampu memanfaatkan kekuatan kelompok serta memperbaiki standar pelayanan publik di lingkup unit kerja.",
+        "deskripsi": "Mampu memanfaatkan kekuatan kelompok serta memperbaiki standar pelayanan publik di lingkup unit kerja.",
+        "indikator": [
+          "3.1. Memahami, mendeskripsikan pengaruh dan hubungan/kekuatan kelompok yang sedang berjalan di organisasi (aliansi atau persaingan), dan dampaknya terhadap unit kerja untuk menjalankan tugas pemerintahan secara profesional dan netral, tidak memihak.",
+          "3.2. Menggunakan keterampilan dan pemahaman lintas organisasi untuk secara efektif memfasilitasi kebutuhan kelompok yang lebih besar dengan cara-cara yang mengikuti standar objektif, transparan, profesional, sehingga tidak merugikan para pihak di lingkup pelayanan publik unit kerjanya.",
+          "3.3. Mengimplementasikan cara-cara yang efektif untuk memantau dan mengevaluasi masalah yang dihadapi pemangku kepentingan/masyarakat serta mengantisipasi kebutuhan mereka saat menjalankan tugas pelayanan publik di unit kerjanya."
+        ]
       },
       {
-        level: 4,
-        namaLevel: "Transformasi sistem pelayanan publik terpadu",
-        deskripsi: "Memimpin modernisasi dan digitalisasi pelayanan publik terpadu di lingkup instansi serta mengeliminasi potensi maladministrasi.",
-        indikator: [
-          "4.1 Mendorong transformasi digital layanan publik instansi yang terintegrasi, transparan, dan mudah diakses masyarakat.",
-          "4.2 Mengeliminasi hambatan birokrasi, pungli, dan diskriminasi dalam seluruh ekosistem pelayanan organisasi.",
-          "4.3 Menjamin tercapainya indeks kepuasan masyarakat (IKM) dan standar kepatuhan pelayanan publik bernilai tinggi.",
-        ],
+        "level": 4,
+        "namaLevel": "Mampu memonitor, mengevaluasi, memperhitungkan dan mengantisipasi dampak dari isu-isu jangka panjang, kesempatan, atau kekuatan politik dalam hal pelayanan kebutuhan pemangku kepentingan yang transparan, objektif,dan profesional.",
+        "deskripsi": "Mampu memonitor, mengevaluasi, memperhitungkan dan mengantisipasi dampak dari isu-isu jangka panjang, kesempatan, atau kekuatan politik dalam hal pelayanan kebutuhan pemangku kepentingan yang transparan, objektif,dan profesional.",
+        "indikator": [
+          "4.1. Memahami dan memberi perhatian kepada isu-isu jangka panjang, kesempatan atau kekuatan politik yang mempengaruhi organisasi dalam hubungannya dengan dunia luar, memperhitungkan dan mengantisipasi dampak terhadap pelaksanaan tugas-tugas pelayanan publik secara objektif, transparan, dan professional dalam lingkup organisasi.",
+          "4.2. Menjaga agar kebijakan pelayanan publik yang diselenggarakan oleh instansinya telah selaras dengan standar pelayanan yang objektif, netral, tidak memihak, tidak diskriminatif, serta tidak terpengaruh kepentingan pribadi/kelompok/partai politik.",
+          "4.3. Menerapkan strategi jangka panjang yang berfokus pada pemenuhan kebutuhan pemangku kepentingan dalam menyusun kebijakan dengan mengikuti standar objektif, netral, tidak memihak, tidak diskriminatif, transparan, tidak terpengaruh kepentingan pribadi/kelompok."
+        ]
       },
       {
-        level: 5,
-        namaLevel: "Model paradigma baru pelayanan publik nasional",
-        deskripsi: "Menciptakan model dan paradigma baru tata kelola pelayanan publik nasional yang inklusif, humanis, dan akuntabel.",
-        indikator: [
-          "5.1 Merumuskan kebijakan makro pelayanan publik yang menjadi percontohan nasional dalam era keterbukaan informasi.",
-          "5.2 Mendorong akuntabilitas publik dan tata kelola pemerintahan yang bersih serta responsif terhadap kebutuhan rakyat.",
-          "5.3 Menjamin pemenuhan hak-hak dasar warga negara atas pelayanan publik yang berkeadilan di seluruh pelosok negeri.",
-        ],
-      },
-    ],
+        "level": 5,
+        "namaLevel": "Mampu memastikan kebijakan kebijakan pelayanan publik yang menjamin terselenggaranya pelayanan publik yang objektif, netral, tidak memihak, tidak diskriminatif, serta tidak terpengaruh kepentingan pribadi/kelompok/partai politik.",
+        "deskripsi": "Mampu memastikan kebijakan kebijakan pelayanan publik yang menjamin terselenggaranya pelayanan publik yang objektif, netral, tidak memihak, tidak diskriminatif, serta tidak terpengaruh kepentingan pribadi/kelompok/partai politik.",
+        "indikator": [
+          "5.1. Mampu menciptakan kebijakan kebijakan pelayanan publik yang menjamin terselenggaranya pelayanan publik yang objektif, netral, tidak memihak, tidak diskriminatif, serta tidak terpengaruh kepentingan pribadi/kelompok/partai politik.",
+          "5.2. Menginternalisasikan nilai dan semangat pelayanan publik yang mengikuti standar objektif, netral, tidak memihak, tidak diskriminatif, transparan, tidak terpengaruh kepentingan pribadi/kelompok kepada setiap individu di lingkungan instansi/nasional.",
+          "5.3. Menjamin terselenggaranya pelayanan publik yang objektif, netral, tidak memihak, tidak diskriminatif, serta tidak terpengaruh kepentingan pribadi/kelompok/partai politik."
+        ]
+      }
+    ]
   },
   {
-    id: 6,
-    kode: "PDOL",
-    nama: "Pengembangan Diri dan Orang Lain",
-    kategori: "manajerial" as const,
-    definisi:
-      "Kemampuan untuk meningkatkan kemampuan diri, memperkaya pengetahuan dan keterampilan diri sendiri serta memfasilitasi perkembangan orang lain secara berkelanjutan.",
-    levels: [
+    "id": 6,
+    "kode": "PDOL",
+    "nama": "Pengembangan Diri dan Orang Lain",
+    "kategori": "manajerial",
+    "definisi": "Kemampuan untuk meningkatkan pengetahuan dan menyempurnakan keterampilan diri; menginspirasi orang lain untuk mengembangkan dan menyempurnakan pengetahuan dan keterampilan yang relevan dengan pekerjaan dan pengembangan karir jangka panjang, mendorong kemauan belajar sepanjang hidup, memberikan saran/bantuan, umpan balik, bimbingan untuk membantu orang lain untuk mengembangkan potensi dirinya.",
+    "levels": [
       {
-        level: 1,
-        namaLevel: "Pengembangan kapasitas diri mandiri",
-        deskripsi: "Mengidentifikasi kebutuhan belajar pribadi, proaktif mencari wawasan baru, dan menerapkannya dalam pelaksanaan tugas.",
-        indikator: [
-          "1.1 Menyadari area kekuatan dan kelemahan pribadi serta berinisiatif mencari peluang belajar untuk meningkatkan kompetensi.",
-          "1.2 Menerapkan ilmu atau keterampilan baru yang dipelajari ke dalam penyelesaian tugas kerja sehari-hari.",
-          "1.3 Terbuka terhadap umpan balik membangun demi peningkatan kualitas diri secara berkelanjutan.",
-        ],
+        "level": 1,
+        "namaLevel": "Pengembangan diri.",
+        "deskripsi": "Pengembangan diri.",
+        "indikator": [
+          "1.1. Mengidentifikasi kebutuhan pengembangan diri dan menyeleksi sumber serta metodologi pembelajaran yang diperlukan.",
+          "1.2. Menunjukkan usaha mandiri untuk mempelajari keterampilan atau kemampuan baru dari berbagai media pembelajaran.",
+          "1.3. Berupaya meningkatkan diri dengan belajar dari orang-orang lain yang berwawasan luas di dalam organisasi."
+        ]
       },
       {
-        level: 2,
-        namaLevel: "Meningkatkan kemampuan rekan kerja & bawahan",
-        deskripsi: "Memberikan bimbingan teknis, berbagi pengetahuan, dan memberikan umpan balik konstruktif untuk mendukung rekan kerja.",
-        indikator: [
-          "2.1 Memberikan umpan balik yang konstruktif, spesifik, dan tepat waktu kepada rekan kerja atau bawahan.",
-          "2.2 Membagikan keahlian dan wawasan praktis guna membantu peningkatan kapasitas tim kerja.",
-          "2.3 Memberikan dorongan dan rekomendasi pengembangan kompetensi bagi anggota tim yang membutuhkan.",
-        ],
+        "level": 2,
+        "namaLevel": "Meningkatkan kemampuan bawahan dengan memberikan contoh dan penjelasan cara melaksanakan suatu pekerjaan.",
+        "deskripsi": "Meningkatkan kemampuan bawahan dengan memberikan contoh dan penjelasan cara melaksanakan suatu pekerjaan.",
+        "indikator": [
+          "2.1. Meningkatkan kemampuan bawahan dengan memberikan contoh, instruksi, penjelasan dan petunjuk praktis yang jelas kepada bawahan dalam menyelesaikan suatu pekerjaan.",
+          "2.2. Membantu bawahan untuk mempelajari proses, program atau sistem baru.",
+          "2.3. Menggunakan metode lain untuk meyakinkan bahwa orang lain telah memahami penjelasan atau pengarahan."
+        ]
       },
       {
-        level: 3,
-        namaLevel: "Merancang program pengembangan terstruktur",
-        deskripsi: "Menyusun rencana pengembangan kompetensi individu tim, memberikan coaching/mentoring, dan memantau perkembangannya.",
-        indikator: [
-          "3.1 Menyusun rencana pengembangan kompetensi yang tepat bagi bawahan sesuai dengan potensi dan kebutuhan organisasi.",
-          "3.2 Memberikan penugasan yang menantang disertai pembinaan (coaching & mentoring) intensif bagi staf.",
-          "3.3 Mengevaluasi kemajuan peningkatan kompetensi bawahan secara berkala dan berkesinambungan.",
-        ],
+        "level": 3,
+        "namaLevel": "Memberikan umpan balik, membimbing.",
+        "deskripsi": "Memberikan umpan balik, membimbing.",
+        "indikator": [
+          "3.1. Memberikan tugas-tugas yang menantang pada bawahan sebagai media belajar untuk mengembangkan kemampuannya.",
+          "3.2. Mengamati bawahan dalam mengerjakan tugasnya dan memberikan umpan balik yang objektif dan jujur; melakukan diskusi dengan bawahan untuk memberikan bimbingan dan umpan balik yang berguna bagi bawahan.",
+          "3.3. Mendorong kepercayaan diri bawahan; memberikan kepercayaan penuh pada bawahan untuk mengerjakan tugas dengan caranya sendiri; memberi kesempatan dan membantu bawahan menemukan peluang untuk berkembang."
+        ]
       },
       {
-        level: 4,
-        namaLevel: "Membangun ekosistem pembelajaran & talenta",
-        deskripsi: "Merancang strategi manajemen talenta organisasi, membangun budaya belajar berkelanjutan, dan mencetak kader pemimpin.",
-        indikator: [
-          "4.1 Merancang sistem suksesi dan manajemen talenta instansi untuk memastikan kesinambungan kepemimpinan.",
-          "4.2 Membangun budaya organisasi pembelajar (learning organization) yang mendorong transfer pengetahuan dan inovasi.",
-          "4.3 Menyiapkan kader-kader aparatur yang unggul dan siap menduduki posisi strategis masa depan.",
-        ],
+        "level": 4,
+        "namaLevel": "Menyusun program pengembangan jangka panjang dalam rangka mendorong manajemen pembelajaran.",
+        "deskripsi": "Menyusun program pengembangan jangka panjang dalam rangka mendorong manajemen pembelajaran.",
+        "indikator": [
+          "4.1. Menyusun program pengembangan jangka panjang bersama-sama dengan bawahan, termasuk didalamnya penetapan tujuan, bimbingan, penugasan dan pengalaman lainnya, serta mengalokasikan waktu untuk mengikuti pelatihan/pendidikan/pengembangan kompetensi dan karir.",
+          "4.2. Melaksanakan manajemen pembelajaran termasuk evaluasi dan umpan balik pada tataran organisasi.",
+          "4.3. Mengembangkan orang-orang disekitarnya secara konsisten, melakukan kaderisasi untuk posisi-posisi di unit kerjanya."
+        ]
       },
       {
-        level: 5,
-        namaLevel: "Strategi pengembangan kapasitas ASN nasional",
-        deskripsi: "Merumuskan kebijakan strategis pengembangan kapasitas SDM aparatur berskala nasional demi daya saing bangsa.",
-        indikator: [
-          "5.1 Merumuskan arah kebijakan makro pengembangan kompetensi aparatur sipil negara secara nasional.",
-          "5.2 Mengembangkan platform ekosistem pembelajaran ASN modern yang adaptif terhadap dinamika global.",
-          "5.3 Mengakselerasi pembentukan talenta ASN berkelas dunia (world class bureaucracy).",
-        ],
-      },
-    ],
+        "level": 5,
+        "namaLevel": "Menciptakan situasi yang mendorong organisasi untuk mengembangkan kemampuan belajar secara berkelanjutan dalam rangka mendukung pencapaian hasil.",
+        "deskripsi": "Menciptakan situasi yang mendorong organisasi untuk mengembangkan kemampuan belajar secara berkelanjutan dalam rangka mendukung pencapaian hasil.",
+        "indikator": [
+          "5.1. Menciptakan situasi yang mendorong individu, kelompok, unit kerja untuk mengembangkan kemampuan belajar secara berkelanjutan di tingkat instansi.",
+          "5.2. Merekomendasikan/memberikan penghargaan bagi upaya pengembangan yang berhasil, memastikan dukungan bagi orang lain dalam mengembangkan kemampuan dalam unit kerja di tingkat instansi.",
+          "5.3. Memberikan inspirasi kepada individu atau kelompok untuk belajar secara berkelanjutan dalam penerapan di tingkat instansi."
+        ]
+      }
+    ]
   },
   {
-    id: 7,
-    kode: "MP",
-    nama: "Mengelola Perubahan",
-    kategori: "manajerial" as const,
-    definisi:
-      "Kemampuan dalam menyesuaikan diri dengan situasi yang baru atau berubah dan tidak bergantung secara berlebihan pada metode dan proses lama, ikut serta mempromosikan dan membantu orang lain dalam melakukan perubahan.",
-    levels: [
+    "id": 7,
+    "kode": "MP",
+    "nama": "Mengelola Perubahan",
+    "kategori": "manajerial",
+    "definisi": "Kemampuan dalam menyesuaikan diri dengan situasi yang baru atau berubah dan tidak bergantung secara berlebihan pada metode dan proses lama, mengambil tindakan untuk mendukung dan melaksanakan insiatif perubahan, memimpin usaha perubahan, mengambil tanggung jawab pribadi untuk memastikan perubahan berhasil diimplementasikan secara efektif.",
+    "levels": [
       {
-        level: 1,
-        namaLevel: "Adaptif terhadap perubahan kerja",
-        deskripsi: "Menyesuaikan diri dengan cepat terhadap perubahan prosedur, sistem, atau teknologi kerja baru dengan sikap terbuka.",
-        indikator: [
-          "1.1 Menyesuaikan cara kerja dengan cepat saat ada instruksi, sistem, atau regulasi baru.",
-          "1.2 Menerima perubahan arah kerja dengan pikiran terbuka tanpa menunjukkan penolakan yang tidak beralasan.",
-          "1.3 Mau mempelajari dan menerapkan piranti teknologi baru yang diperkenalkan organisasi.",
-        ],
+        "level": 1,
+        "namaLevel": "Mengikuti perubahan dengan arahan.",
+        "deskripsi": "Mengikuti perubahan dengan arahan.",
+        "indikator": [
+          "1.1. Sadar mengenai perubahan yang terjadi di organisasi dan berusaha menyesuaikan diri dengan perubahan tersebut.",
+          "1.2. Mengikuti perubahan secara terbuka sesuai petunjuk/pedoman.",
+          "1.3. Menyesuaikan cara kerja lama dengan menerapkan metode/proses baru dengan bimbingan orang lain."
+        ]
       },
       {
-        level: 2,
-        namaLevel: "Mengajak & mendukung orang lain berubah",
-        deskripsi: "Membantu rekan kerja memahami urgensi perubahan, memotivasi adaptasi sistem baru, dan menjadi pelopor inisiatif perbaikan.",
-        indikator: [
-          "2.1 Menjelaskan manfaat dan tujuan perubahan kepada rekan kerja guna mengurangi kecemasan atau kebingungan.",
-          "2.2 Membantu rekan kerja mengatasi kendala teknis dalam masa transisi ke sistem kerja baru.",
-          "2.3 Menjadi contoh teladan dalam mempraktikkan budaya kerja baru di kelompok kerjanya.",
-        ],
+        "level": 2,
+        "namaLevel": "Proaktif beradaptasi mengikuti perubahan.",
+        "deskripsi": "Proaktif beradaptasi mengikuti perubahan.",
+        "indikator": [
+          "2.1. Menyesuaikan cara kerja lama dengan menerapkan metode/proses baru selaras dengan ketentuan yang berlaku tanpa arahan orang lain.",
+          "2.2. Mengembangkan kemampuan diri untuk menghadapi perubahan.",
+          "2.3. Cepat dan tanggap dalam menerima perubahan."
+        ]
       },
       {
-        level: 3,
-        namaLevel: "Merancang & mengawal perubahan unit kerja",
-        deskripsi: "Mengidentifikasi area yang memerlukan pembaruan, merancang langkah transisi bertahap, dan memitigasi potensi resistensi.",
-        indikator: [
-          "3.1 Memetakan proses kerja yang usang dan merancang rencana implementasi perubahan unit kerja secara sistematis.",
-          "3.2 Mengantisipasi potensi resistensi perubahan dan menyiapkan pendekatan persuasif untuk meredamnya.",
-          "3.3 Mengawal konsistensi penerapan prosedur baru di unit kerja hingga menjadi standar kebiasaan yang mapan.",
-        ],
+        "level": 3,
+        "namaLevel": "Membantu orang lain mengikuti perubahan, mengantisipasi perubahan secara tepat.",
+        "deskripsi": "Membantu orang lain mengikuti perubahan, mengantisipasi perubahan secara tepat.",
+        "indikator": [
+          "3.1. Membantu orang lain dalam melakukan perubahan.",
+          "3.2. Menyesuaikan prioritas kerja secara berulang-ulang jika diperlukan.",
+          "3.3. Mengantisipasi perubahan yang dibutuhkan oleh unit kerjanya secara tepat. Memberikan solusi efektif terhadap masalah yang ditimbulkan oleh adanya perubahan."
+        ]
       },
       {
-        level: 4,
-        namaLevel: "Memimpin transformasi strategis organisasi",
-        deskripsi: "Memimpin agenda reformasi birokrasi dan transformasi budaya kerja instansi, menggerakkan seluruh lini menuju visi baru.",
-        indikator: [
-          "4.1 Menginisiasi program transformasi strategis yang mendasar pada struktur, tata laksana, dan budaya kerja instansi.",
-          "4.2 Menggerakkan dan menyatukan seluruh elemen organisasi untuk berkomitmen penuh pada visi perubahan baru.",
-          "4.3 Menjaga kesinambungan dan ketahanan program perubahan jangka panjang di tengah pergantian kepemimpinan.",
-        ],
+        "level": 4,
+        "namaLevel": "Memimpin perubahan pada unit kerja.",
+        "deskripsi": "Memimpin perubahan pada unit kerja.",
+        "indikator": [
+          "4.1. Mengarahkan unit kerja untuk lebih siap dalam menghadapi perubahan termasuk memitigasi risiko yang mungkin terjadi.",
+          "4.2. Memastikan perubahan sudah diterapkan secara aktif di lingkup unit kerjanya secara berkala.",
+          "4.3. Memimpin dan memastikan penerapan program-program perubahan selaras antar unit kerja."
+        ]
       },
       {
-        level: 5,
-        namaLevel: "Katalisator perubahan fundamental nasional",
-        deskripsi: "Mengantisipasi tren masa depan, merancang reformasi makro tata kelola pemerintahan, dan menjadi pionir perubahan nasional.",
-        indikator: [
-          "5.1 Mengantisipasi gelombang disrupsi global dan merumuskan strategi adaptasi ketahanan birokrasi nasional.",
-          "5.2 Memimpin terobosan reformasi kelembagaan publik yang berdampak luas bagi kemajuan pembangunan nasional.",
-          "5.3 Menjadi katalisator perubahan peradaban birokrasi yang lincah, berintegritas, dan melayani di tingkat nasional.",
-        ],
-      },
-    ],
+        "level": 5,
+        "namaLevel": "Memimpin, menggalang dan menggerakkan dukungan pemangku kepentingan untuk menjalankan perubahan secara berkelanjutan pada tingkat instansi/nasional.",
+        "deskripsi": "Memimpin, menggalang dan menggerakkan dukungan pemangku kepentingan untuk menjalankan perubahan secara berkelanjutan pada tingkat instansi/nasional.",
+        "indikator": [
+          "5.1. Membuat kebijakan-kebijakan yang mendorong perubahan yang berdampak pada pencapaian sasaran prioritas nasional.",
+          "5.2. Menggalang dan menggerakkan dukungan para pemangku kepentingan untuk mengimplementasikan perubahan yang telah ditetapkan.",
+          "5.3. Secara berkelanjutan, mencari cara-cara baru untuk memberi nilai tambah bagi perubahan yang tengah dijalankan agar memberi manfaat yang lebih besar bagi para pemangku kepentingan."
+        ]
+      }
+    ]
   },
   {
-    id: 8,
-    kode: "PK",
-    nama: "Pengambilan Keputusan",
-    kategori: "manajerial" as const,
-    definisi:
-      "Kemampuan membuat keputusan yang tepat waktu dan dengan keyakinan diri setelah mempertimbangkan prinsip kehati-hatian, merumuskan alternatif pemecahan masalah serta memperhitungkan risiko secara logis dan realistis.",
-    levels: [
+    "id": 8,
+    "kode": "PK",
+    "nama": "Pengambilan Keputusan",
+    "kategori": "manajerial",
+    "definisi": "Kemampuan membuat keputusan yang baik secara tepat waktu dan dengan keyakinan diri setelah mempertimbangkan prinsip kehati-hatian, dirumuskan secara sistematis dan seksama berdasarkan berbagai informasi, alternatif pemecahan masalah dan konsekuensinya, serta bertanggung jawab atas keputusan yang diambil.",
+    "levels": [
       {
-        level: 1,
-        namaLevel: "Keputusan operasional sesuai pedoman",
-        deskripsi: "Mengumpulkan data faktual, mengambil keputusan rutin sesuai wewenang dan SOP, serta bertanggung jawab atas konsekuensinya.",
-        indikator: [
-          "1.1 Mengumpulkan fakta dan informasi yang akurat sebelum menarik kesimpulan atas suatu masalah kerja.",
-          "1.2 Mengambil keputusan operasional sehari-hari secara tepat berdasarkan aturan dan SOP yang berlaku.",
-          "1.3 Bertanggung jawab penuh terhadap dampak dari keputusan yang dibuat dalam lingkup tugasnya.",
-        ],
+        "level": 1,
+        "namaLevel": "Mengumpulkan informasi untuk bertindak sesuai kewenangan.",
+        "deskripsi": "Mengumpulkan informasi untuk bertindak sesuai kewenangan.",
+        "indikator": [
+          "1.1. Mengumpulkan dan mempertimbangkan informasi yang dibutuhkan dalam mencari solusi.",
+          "1.2. Mengenali situasi/pilihan yang tepat untuk bertindak sesuai kewenangan.",
+          "1.3. Mempertimbangkan kemungkinan solusi yang dapat diterapkan dalam pekerjaan rutin berdasarkan kebijakan dan prosedur yang telah ditentukan."
+        ]
       },
       {
-        level: 2,
-        namaLevel: "Menganalisis alternatif & risiko tindakan",
-        deskripsi: "Membandingkan berbagai alternatif solusi, memperhitungkan dampak positif dan negatif, serta memutuskan tepat waktu.",
-        indikator: [
-          "2.1 Membandingkan beberapa opsi tindakan dengan menganalisis manfaat, biaya, dan potensi risikonya.",
-          "2.2 Mampu mengambil keputusan secara cepat dan tepat pada situasi mendesak dalam batas kewenangannya.",
-          "2.3 Melibatkan pihak terkait untuk memvalidasi data dan memperkuat landasan pengambilan keputusan.",
-        ],
+        "level": 2,
+        "namaLevel": "Menganalisis masalah secara mendalam.",
+        "deskripsi": "Menganalisis masalah secara mendalam.",
+        "indikator": [
+          "2.1. Melakukan analisis secara mendalam terhadap informasi yang tersedia dalam upaya mencari solusi.",
+          "2.2. Mempertimbangkan berbagai alternatif yang ada sebelum membuat kesimpulan.",
+          "2.3. Membuat keputusan operasional berdasarkan kesimpulan dari berbagai sumber informasi sesuai dengan pedoman yang ada."
+        ]
       },
       {
-        level: 3,
-        namaLevel: "Keputusan taktis dalam situasi kompleks",
-        deskripsi: "Mengambil keputusan terukur di tengah data yang belum lengkap atau situasi ambigu, menyelaraskan regulasi dan efisiensi.",
-        indikator: [
-          "3.1 Mengambil keputusan yang tepat pada kondisi yang rumit atau data yang terbatas dengan pertimbangan logis.",
-          "3.2 Menyeimbangkan kepatuhan terhadap regulasi perundang-undangan dengan efisiensi dan efektivitas hasil.",
-          "3.3 Menyiapkan mitigasi risiko dan rencana kontingensi apabila keputusan menghadapi dinamika lapangan.",
-        ],
+        "level": 3,
+        "namaLevel": "Membandingkan berbagai alternatif, menyeimbangkan risiko keberhasilan dalam implementasi.",
+        "deskripsi": "Membandingkan berbagai alternatif, menyeimbangkan risiko keberhasilan dalam implementasi.",
+        "indikator": [
+          "3.1. Membandingkan berbagai alternatif tindakan dan implikasinya.",
+          "3.2. Memilih alternatif solusi yang terbaik, membuat keputusan operasional mengacu pada alternatif solusi terbaik yang didasarkan pada analisis data yang sistematis, seksama, mengikuti prinsip kehati-hatian.",
+          "3.3. Menyeimbangkan antara kemungkinan risiko dan keberhasilan dalam implementasinya."
+        ]
       },
       {
-        level: 4,
-        namaLevel: "Keputusan strategis berdampak kelembagaan",
-        deskripsi: "Menetapkan keputusan strategis berisiko tinggi dengan berani dan bijak demi kepentingan jangka panjang organisasi.",
-        indikator: [
-          "4.1 Mengambil keputusan strategis instansi yang berdampak luas di tengah ketidakpastian tinggi dengan penuh tanggung jawab.",
-          "4.2 Menyelaraskan berbagai kepentingan pemangku kepentingan dalam rumusan keputusan yang berkeadilan.",
-          "4.3 Memastikan eksekusi keputusan strategis terlaksana konsisten dan terukur di seluruh tingkatan organisasi.",
-        ],
+        "level": 4,
+        "namaLevel": "Menyelesaikan masalah yang mengandung risiko tinggi, mengantisipasi dampak keputusan, membuat tindakan pengamanan; mitigasi risiko.",
+        "deskripsi": "Menyelesaikan masalah yang mengandung risiko tinggi, mengantisipasi dampak keputusan, membuat tindakan pengamanan; mitigasi risiko.",
+        "indikator": [
+          "4.1. Menyusun dan/atau memutuskan konsep penyelesaian masalah yang melibatkan beberapa/seluruh fungsi dalam organisasi.",
+          "4.2. Menghasilkan solusi dari berbagai masalah yang kompleks, terkait dengan bidang kerjanya yang berdampak pada pihak lain.",
+          "4.3. Membuat keputusan dan mengantisipasi dampak keputusannya serta menyiapkan tindakan penanganannya (mitigasi risiko)."
+        ]
       },
       {
-        level: 5,
-        namaLevel: "Keputusan kebijakan strategis nasional",
-        deskripsi: "Menghasilkan keputusan kebijakan publik fundamental dengan kenegarawanan matang demi kepentingan kemaslahatan bangsa.",
-        indikator: [
-          "5.1 Menetapkan keputusan kebijakan publik berskala makro yang berdampak luas bagi kehidupan berbangsa dan bernegara.",
-          "5.2 Menyelesaikan dilema etika dan sengketa kepentingan publik melalui pertimbangan kenegarawanan yang bijaksana.",
-          "5.3 Menjaga agar seluruh keputusan strategis senantiasa berorientasi pada kedaulatan dan keadilan sosial nasional.",
-        ],
-      },
-    ],
+        "level": 5,
+        "namaLevel": "Menghasilkan solusi dan mengambil keputusan untuk mengatasi permasalahan jangka panjang/strategis, berdampak nasional.",
+        "deskripsi": "Menghasilkan solusi dan mengambil keputusan untuk mengatasi permasalahan jangka panjang/strategis, berdampak nasional.",
+        "indikator": [
+          "5.1. Menghasilkan solusi yang dapat mengatasi permasalahan jangka panjang.",
+          "5.2. Menghasilkan solusi strategis yang berdampak pada tataran instansi/nasional.",
+          "5.3. Membuat keputusan atau kebijakan yang berdampak nasional dengan memitigasi risiko yang mungkin timbul."
+        ]
+      }
+    ]
   },
   {
-    id: 9,
-    kode: "PB",
-    nama: "Perekat Bangsa",
-    kategori: "sosial_kultural" as const,
-    definisi:
-      "Kemampuan dalam mempromosikan sikap toleransi, keterbukaan, peka terhadap perbedaan individu/kelompok masyarakat; mampu menjadi perpanjangan tangan pemerintah dalam mempersatukan masyarakat dan membangun hubungan sosial psikologis dengan masyarakat.",
-    levels: [
+    "id": 9,
+    "kode": "PB",
+    "nama": "Perekat Bangsa",
+    "kategori": "sosial_kultural",
+    "definisi": "Kemampuan dalam mempromosikan sikap toleransi, keterbukaan, peka terhadap perbedaan individu/kelompok masyarakat; mampu menjadi perpanjangan tangan pemerintah dalam mempersatukan masyarakat dan membangun hubungan sosial psikologis dengan masyarakat di tengah kemajemukan Indonesia sehingga menciptakan kelekatan yang kuat antara ASN dan para pemangku kepentingan serta diantara para pemangku kepentingan itu sendiri; menjaga, mengembangkan, dan mewujudkan rasa persatuan dan kesatuan dalam kehidupan bermasyarakat,berbangsa dan bernegara Indonesia.",
+    "levels": [
       {
-        level: 1,
-        namaLevel: "Menghargai keberagaman & bersikap inklusif",
-        deskripsi: "Menghormati perbedaan suku, agama, ras, dan antar-golongan dalam kerja harian, tidak berprasangka negatif dan bersikap adil.",
-        indikator: [
-          "1.1 Menghormati perbedaan suku, agama, ras, gender, dan adat istiadat dalam pergaulan lingkungan kerja.",
-          "1.2 Menghindari prasangka, stereotip, atau ucapan yang dapat menyinggung perasaan kelompok tertentu.",
-          "1.3 Berperilaku inklusif, adil, dan santun kepada seluruh rekan kerja dan masyarakat tanpa terkecuali.",
-        ],
+        "level": 1,
+        "namaLevel": "Peka memahami dan menerima kemajemukan.",
+        "deskripsi": "Peka memahami dan menerima kemajemukan.",
+        "indikator": [
+          "1.1. Mampu memahami, menerima, peka terhadap perbedaan individu/kelompok masyarakat.",
+          "1.2. Terbuka, ingin belajar tentang perbedaan/kemajemukan masyarakat.",
+          "1.3. Mampu bekerja bersama dengan individu yang berbeda latar belakang dengan-nya."
+        ]
       },
       {
-        level: 2,
-        namaLevel: "Mendayagunakan perbedaan untuk sinergi",
-        deskripsi: "Membangun interaksi harmonis antar anggota tim dari berbagai latar belakang budaya, meredam gesekan sosial, dan memanfaatkan keberagaman.",
-        indikator: [
-          "2.1 Memfasilitasi interaksi dan kerja sama positif antar anggota tim dengan latar belakang sosial-budaya berbeda.",
-          "2.2 Mampu bersikap netral dan tanggap dalam menengahi kesalahpahaman yang berakar dari perbedaan latar belakang.",
-          "2.3 Mendayagunakan keberagaman latar belakang dan cara pandang untuk memperkaya solusi bersama.",
-        ],
+        "level": 2,
+        "namaLevel": "Aktif mengembangkan sikap saling menghargai, menekankan persamaan dan persatuan.",
+        "deskripsi": "Aktif mengembangkan sikap saling menghargai, menekankan persamaan dan persatuan.",
+        "indikator": [
+          "2.1. Menampilkan sikap dan perilaku yang peduli akan nilai-nilai keberagaman dan menghargai perbedaan.",
+          "2.2. Membangun hubungan baik antar individu dalam organisasi, mitra kerja, pemangku kepentingan.",
+          "2.3. Bersikap tenang, mampu mengendalikan emosi, kemarahan dan frustasi dalam menghadapi pertentangan yang ditimbulkan oleh perbedaan latar belakang, agama/kepercayaan, suku, jender, sosial ekonomi, preferensi politik di lingkungan unit kerjanya."
+        ]
       },
       {
-        level: 3,
-        namaLevel: "Teladan toleransi & pemersatu lingkungan",
-        deskripsi: "Menjadi teladan dalam mempromosikan nilai kebangsaan, merawat toleransi, dan menciptakan lingkungan kerja yang aman dan harmonis.",
-        indikator: [
-          "3.1 Menanamkan nilai-nilai kebangsaan, wawasan nusantara, dan toleransi aktif kepada seluruh jajaran yang dipimpin.",
-          "3.2 Menciptakan iklim kerja yang kondusif, harmonis, serta bebas dari diskriminasi dan intoleransi.",
-          "3.3 Membangun komunikasi yang cair dan inklusif dengan berbagai kelompok sosial kemasyarakatan.",
-        ],
+        "level": 3,
+        "namaLevel": "Mempromosikan, mengembangkan sikap toleransi dan persatuan.",
+        "deskripsi": "Mempromosikan, mengembangkan sikap toleransi dan persatuan.",
+        "indikator": [
+          "3.1. Mempromosikan sikap menghargai perbedaan di antara orang-orang yang mendorong toleransi dan keterbukaan.",
+          "3.2. Melakukan pemetaan sosial di masyarakat sehingga dapat memberikan respon yang sesuai dengan budaya yang berlaku. Mengidentifikasi potensi kesalah-pahaman yang diakibatkan adanya keragaman budaya yang ada.",
+          "3.3. Menjadi mediator untuk menyelesaikan konflik atau mengurangi dampak negatif dari konflik atau potensi konflik."
+        ]
       },
       {
-        level: 4,
-        namaLevel: "Merajut kerukunan & mitigasi konflik sosial",
-        deskripsi: "Peka terhadap potensi ketegangan sosial, membangun dialog konstruktif dengan tokoh masyarakat, dan menjaga stabilitas kerukunan.",
-        indikator: [
-          "4.1 Mengidentifikasi potensi gesekan sosial atau polarisasi di masyarakat dan merumuskan langkah mitigasi persuasif.",
-          "4.2 Membangun dialog kemitraan konstruktif dengan tokoh masyarakat, agama, dan adat guna merawat keutuhan sosial.",
-          "4.3 Mengintegrasikan nilai-nilai persatuan bangsa ke dalam perencanaan program kerja instansi.",
-        ],
+        "level": 4,
+        "namaLevel": "Mendayagunakan perbedaan secara konstruktif dan kreatif untuk meningkatkan efektifitas organisasi.",
+        "deskripsi": "Mendayagunakan perbedaan secara konstruktif dan kreatif untuk meningkatkan efektifitas organisasi.",
+        "indikator": [
+          "4.1. Menginisiasi dan merepresentasikan pemerintah di lingkungan kerja dan masyarakat untuk senantiasa menjaga persatuan dan kesatuan dalam keberagaman dan menerima segala bentuk perbedaan dalam kehidupan bermasyarakat.",
+          "4.2. Mampu mendayagunakan perbedaan latar belakang, agama/kepercayaan, suku, jender, sosial ekonomi, preferensi politik untuk mencapai kelancaran pencapaian tujuan organisasi.",
+          "4.3. Mampu membuat program yang mengakomodasi perbedaan latar belakang, agama/kepercayaan, suku, jender, sosial ekonomi, preferensi politik."
+        ]
       },
       {
-        level: 5,
-        namaLevel: "Pemersatu bangsa & benteng keutuhan NKRI",
-        deskripsi: "Menjadi figur rujukan dalam menjaga keutuhan NKRI, merumuskan kebijakan penanggulangan polarisasi dan disintegrasi bangsa.",
-        indikator: [
-          "5.1 Menjadi panutan keteladanan nasional dalam menjaga persatuan, kesatuan, dan keutuhan Negara Kesatuan Republik Indonesia.",
-          "5.2 Merumuskan kebijakan strategis penanggulangan radikalisme, intoleransi, dan polarisasi sosial di tingkat nasional.",
-          "5.3 Memperkokoh rajutan persaudaraan kebangsaan dan ketahanan sosial budaya Indonesia di kancah global.",
-        ],
-      },
-    ],
-  },
-];
+        "level": 5,
+        "namaLevel": "Wakil pemerintah untuk membangun hubungan sosial psikologis.",
+        "deskripsi": "Wakil pemerintah untuk membangun hubungan sosial psikologis.",
+        "indikator": [
+          "5.1. Menjadi wakil pemerintah yang mampu membangun hubungan sosial psikologis dengan masyarakat sehingga menciptakan kelekatan yang kuat antara ASN dan para pemangku kepentingan serta diantara para pemangku kepentingan itu sendiri.",
+          "5.2. Mampu mengkomunikasikan dampak risiko yang teridentifikasi dan merekomendasikan tindakan korektif berdasarkan pertimbangan perbedaan latar belakang, agama/kepercayaan, suku, jender, sosial ekonomi, preferensi politik untuk membangun hubungan jangka panjang.",
+          "5.3. Mampu membuat kebijakan yang mengakomodasi perbedaan latar belakang, agama/kepercayaan, suku, jender, sosial ekonomi, preferensi politik yang berdampak positif secara nasional."
+        ]
+      }
+    ]
+  }
+] as const;
 
 async function main() {
-  console.log("[seed-kamus] Mulai proses seeding Kamus Kompetensi ASN...");
+  console.log("[seed-kamus] Mulai sinkronisasi Kamus Kompetensi dari data development...");
 
   for (const item of KAMUS_KOMPETENSI_DATA) {
     console.log(`[seed-kamus] Memperbarui Kompetensi ${item.kode} - ${item.nama}...`);
@@ -586,21 +576,21 @@ async function main() {
         update: {
           namaLevel: lvl.namaLevel,
           deskripsi: lvl.deskripsi,
-          indikator: lvl.indikator,
+          indikator: lvl.indikator as unknown as string[],
         },
         create: {
           kompetensiId: item.id,
           level: lvl.level,
           namaLevel: lvl.namaLevel,
           deskripsi: lvl.deskripsi,
-          indikator: lvl.indikator,
+          indikator: lvl.indikator as unknown as string[],
         },
       });
     }
   }
 
   const totalLevel = await prisma.kompetensiLevel.count();
-  console.log(`[seed-kamus] Selesai! Total ${totalLevel} level indikator berhasil disimpan ke database.`);
+  console.log(`[seed-kamus] Selesai! Total ${totalLevel} level indikator berhasil disinkronkan.`);
 }
 
 main()
