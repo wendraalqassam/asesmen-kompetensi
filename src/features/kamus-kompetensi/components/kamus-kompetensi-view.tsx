@@ -144,22 +144,22 @@ export function KamusKompetensiView({ daftarKompetensi, isAdmin }: Props) {
       {/* Spreadsheet / Table Style View */}
       <div className="rounded-xl border border-slate-300 dark:border-slate-800 bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs sm:text-sm">
+          <table className="w-full border-collapse text-[12px]">
             <thead>
-              <tr className="bg-[#cbd5e1] text-slate-900 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs border-b border-slate-400 dark:border-slate-700">
-                <th className="border border-slate-400 dark:border-slate-700 px-4 py-3 text-left w-[24%]">
+              <tr className="bg-[#cbd5e1] text-slate-900 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-[12px] border-b border-slate-400 dark:border-slate-700">
+                <th className="border border-slate-400 dark:border-slate-700 px-3 py-2.5 text-left w-[24%]">
                   KOMPETENSI
                 </th>
-                <th className="border border-slate-400 dark:border-slate-700 px-3 py-3 text-center w-[7%]">
+                <th className="border border-slate-400 dark:border-slate-700 px-2 py-2.5 text-center w-[6%]">
                   LEVEL
                 </th>
-                <th className="border border-slate-400 dark:border-slate-700 px-4 py-3 text-left w-[28%]">
+                <th className="border border-slate-400 dark:border-slate-700 px-3 py-2.5 text-left w-[28%]">
                   DESKRIPSI
                 </th>
-                <th className="border border-slate-400 dark:border-slate-700 px-2 py-3 text-center w-[6%]">
+                <th className="border border-slate-400 dark:border-slate-700 px-2 py-2.5 text-center w-[6%]">
                   NO
                 </th>
-                <th className="border border-slate-400 dark:border-slate-700 px-4 py-3 text-left w-[35%]">
+                <th className="border border-slate-400 dark:border-slate-700 px-3 py-2.5 text-left w-[36%]">
                   INDIKATOR
                 </th>
               </tr>
@@ -249,7 +249,7 @@ export function KamusKompetensiView({ daftarKompetensi, isAdmin }: Props) {
                             <td
                               rowSpan={totalBarisKompetensi}
                               style={{ verticalAlign: "top" }}
-                              className="border border-slate-300 dark:border-slate-700 bg-background dark:bg-card p-3 sm:p-4 text-foreground align-top"
+                              className="border border-slate-300 dark:border-slate-700 bg-background dark:bg-card px-3 py-2.5 text-foreground align-top"
                             >
                               <div className="flex flex-col gap-2.5">
                                 <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -280,7 +280,7 @@ export function KamusKompetensiView({ daftarKompetensi, isAdmin }: Props) {
                             <td
                               rowSpan={jumlahBarisLevel}
                               style={{ verticalAlign: "top" }}
-                              className={`border border-slate-300 dark:border-slate-700 p-2 text-center align-top font-bold text-sm ${warnaKelas}`}
+                              className={`border border-slate-300 dark:border-slate-700 px-2 py-2.5 text-center align-top font-bold text-[13px] ${warnaKelas}`}
                             >
                               {lvl.level}
                             </td>
@@ -291,7 +291,7 @@ export function KamusKompetensiView({ daftarKompetensi, isAdmin }: Props) {
                             <td
                               rowSpan={jumlahBarisLevel}
                               style={{ verticalAlign: "top" }}
-                              className={`border border-slate-300 dark:border-slate-700 p-3 align-top leading-relaxed text-xs sm:text-sm font-medium ${warnaKelas}`}
+                              className={`border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-left align-top leading-relaxed text-[12px] font-normal ${warnaKelas}`}
                             >
                               {lvl.deskripsi || lvl.namaLevel || "-"}
                             </td>
@@ -300,7 +300,7 @@ export function KamusKompetensiView({ daftarKompetensi, isAdmin }: Props) {
                           {/* Kolom D: KODE INDIKATOR */}
                           <td
                             style={{ verticalAlign: "top" }}
-                            className={`border border-slate-300 dark:border-slate-700 p-2 text-center align-top font-mono font-semibold text-xs shrink-0 whitespace-nowrap ${warnaKelas}`}
+                            className={`border border-slate-300 dark:border-slate-700 px-2 py-2.5 text-center align-top font-mono font-medium text-[12px] shrink-0 whitespace-nowrap ${warnaKelas}`}
                           >
                             {kodeIndikator}
                           </td>
@@ -308,7 +308,7 @@ export function KamusKompetensiView({ daftarKompetensi, isAdmin }: Props) {
                           {/* Kolom E: INDIKATOR */}
                           <td
                             style={{ verticalAlign: "top" }}
-                            className={`border border-slate-300 dark:border-slate-700 p-3 align-top leading-relaxed text-xs sm:text-sm ${warnaKelas}`}
+                            className={`border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-left align-top leading-relaxed text-[12px] font-normal ${warnaKelas}`}
                           >
                             {teksIndikator}
                           </td>
