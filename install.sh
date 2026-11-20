@@ -14,6 +14,8 @@
 #   ./install.sh --stop       # Stop semua container
 #   ./install.sh --restart    # Restart semua container
 #   ./install.sh --status     # Cek status & kesehatan container
+#   ./install.sh --backup     # Backup lengkap (DB + MinIO + certs + .env)
+#   ./install.sh --restore    # Restore dari file backup (opsional: [nama_file])
 set -uo pipefail
 
 APP_VERSION="1.0.0"
@@ -621,27 +623,43 @@ backup_semua() {
 }
 
 restore_semua() {
+  local target="${1:-}"
   judul "Restore Lengkap (Database + File MinIO + Sertifikat + .env)"
   mkdir -p "$BACKUP_DIR"
-  local daftar=("$BACKUP_DIR"/jpt_backup_*.tar.gz)
-  if [ ! -e "${daftar[0]}" ]; then
-    warn "Tidak ada file backup (jpt_backup_*.tar.gz) di $BACKUP_DIR"
-    return 0
+  local file=""
+
+  if [ -n "$target" ]; then
+    if [ -f "$target" ]; then
+      file="$target"
+    elif [ -f "$BACKUP_DIR/$target" ]; then
+      file="$BACKUP_DIR/$target"
+    else
+      gagal "File backup tidak ditemukan: $target"
+      return 1
+    fi
+  else
+    local daftar=("$BACKUP_DIR"/jpt_backup_*.tar.gz)
+    if [ ! -e "${daftar[0]}" ]; then
+      warn "Tidak ada file backup (jpt_backup_*.tar.gz) di $BACKUP_DIR"
+      return 0
+    fi
+    info "File backup tersedia:"
+    local i=1
+    for f in "${daftar[@]}"; do echo "  $i) $(basename "$f")"; i=$((i+1)); done
+    read -r -p "Pilih nomor file (0=batal): " pilihan
+    [ "$pilihan" = "0" ] || [ -z "$pilihan" ] && return 0
+    if ! [[ "$pilihan" =~ ^[0-9]+$ ]]; then gagal "Pilihan harus angka."; return 1; fi
+    local idx=$((pilihan-1))
+    file="${daftar[$idx]:-}"
+    if [ -z "$file" ]; then gagal "Pilihan tidak valid."; return 1; fi
   fi
-  info "File backup tersedia:"
-  local i=1
-  for f in "${daftar[@]}"; do echo "  $i) $(basename "$f")"; i=$((i+1)); done
-  read -r -p "Pilih nomor file (0=batal): " pilihan
-  [ "$pilihan" = "0" ] || [ -z "$pilihan" ] && return 0
-  if ! [[ "$pilihan" =~ ^[0-9]+$ ]]; then gagal "Pilihan harus angka."; return 1; fi
-  local idx=$((pilihan-1))
-  local file="${daftar[$idx]:-}"
-  if [ -z "$file" ]; then gagal "Pilihan tidak valid."; return 1; fi
 
   warn "Ini akan MENIMPA database & file MinIO saat ini dengan isi: $(basename "$file")"
   warn "Sertifikat (certs/) akan ditimpa juga kalau ada di dalam backup. .env TIDAK otomatis ditimpa (lihat di bawah)."
-  read -r -p "Ketik HAPUS untuk melanjutkan: " konfirmasi
-  [ "$konfirmasi" = "HAPUS" ] || { info "Dibatalkan."; return 0; }
+  if [ "${RESTORE_CONFIRM:-}" != "HAPUS" ] && [ "${FORCE:-}" != "true" ]; then
+    read -r -p "Ketik HAPUS untuk melanjutkan: " konfirmasi
+    [ "$konfirmasi" = "HAPUS" ] || { info "Dibatalkan."; return 0; }
+  fi
 
   local staging="$BACKUP_DIR/.restore_$$"
   mkdir -p "$staging"
@@ -652,8 +670,10 @@ restore_semua() {
   fi
 
   if [ -f "$staging/database.sql.gz" ]; then
-    info "Restore database..."
-    if gunzip -c "$staging/database.sql.gz" | $DC exec -T postgres psql -U jpt jpt_seleksi >/dev/null; then
+    info "Membersihkan database sebelum restore..."
+    $DC exec -T postgres psql -U jpt -d jpt_seleksi -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO jpt; GRANT ALL ON SCHEMA public TO public;" >/dev/null 2>&1
+    info "Restore database dari backup..."
+    if gunzip -c "$staging/database.sql.gz" | $DC exec -T postgres psql -U jpt -d jpt_seleksi >/dev/null 2>&1; then
       ok "Database direstore."
     else
       gagal "Restore database gagal."
@@ -677,7 +697,7 @@ restore_semua() {
   if [ -f "$staging/certs.tar.gz" ]; then
     info "Restore sertifikat (certs/)..."
     tar -xzf "$staging/certs.tar.gz" -C "$ROOT_DIR"
-    ok "Sertifikat direstore — restart nginx/app (menu 7) supaya sertifikat baru dipakai."
+    ok "Sertifikat direstore — restart nginx/app supaya sertifikat baru dipakai."
   fi
 
   if [ -f "$staging/env.backup" ]; then
@@ -690,7 +710,10 @@ restore_semua() {
   fi
 
   rm -rf "$staging"
-  ok "Restore selesai."
+
+  info "Memperbarui koneksi app (restart container app)..."
+  $DC restart app >/dev/null 2>&1
+  ok "Restore selesai dan aplikasi siap digunakan."
 }
 
 cek_kesehatan() {
@@ -773,8 +796,9 @@ main() {
       --restart) restart_semua ;;
       --status)  cek_kesehatan ;;
       --backup)  backup_semua ;;
+      --restore) restore_semua "${2:-}" ;;
       *)
-        echo "Penggunaan: $0 [--setup|--deploy|--app|--migrate|--seed|--start|--stop|--restart|--status|--backup]"
+        echo "Penggunaan: $0 [--setup|--deploy|--app|--migrate|--seed|--start|--stop|--restart|--status|--backup|--restore]"
         exit 1
         ;;
     esac
