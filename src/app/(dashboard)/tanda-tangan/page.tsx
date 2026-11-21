@@ -8,7 +8,11 @@ import { TableEmptyState } from "@/components/shared/table-empty-state";
 import { dokumenMenungguTtd, dokumenTertandatangani } from "@/features/dokumen/queries";
 import { DialogTandaTangan } from "@/features/dokumen/components/dialog-tanda-tangan";
 
-const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
+const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Jakarta",
+});
 
 export default async function TandaTanganPage() {
   const [menunggu, sudahTtd] = await Promise.all([dokumenMenungguTtd(), dokumenTertandatangani()]);

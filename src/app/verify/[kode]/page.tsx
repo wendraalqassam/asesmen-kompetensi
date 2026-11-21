@@ -1,7 +1,11 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 import { verifikasiByKode } from "@/features/dokumen/queries";
 
-const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short" });
+const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "Asia/Jakarta",
+});
 
 export default async function VerifikasiDokumenPage({ params }: { params: Promise<{ kode: string }> }) {
   const { kode } = await params;

@@ -4,6 +4,8 @@
 services:
   nginx:
     image: nginx:1.27-alpine
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
@@ -18,6 +20,7 @@ services:
   app:
     build: .
     environment:
+      TZ: ${TZ:-Asia/Jakarta}
       # Docker otomatis set HOSTNAME=<container-id>; Next.js standalone server.js
       # pakai env ini sbg bind address (default 0.0.0.0 kalau tak di-set), jadi
       # tanpa override ini next-server cuma bind ke IP container itu sendiri —
@@ -59,6 +62,7 @@ services:
     command: ["node", "worker.js"] # entrypoint worker BullMQ (menyusul di modul export/import)
     profiles: ["worker"] # worker.js belum ada — sengaja tidak ikut naik default (`up -d`) spy tidak crash-loop
     environment:
+      TZ: ${TZ:-Asia/Jakarta}
       DATABASE_URL: postgresql://jpt:${POSTGRES_PASSWORD:-jpt_dev_password}@postgres:5432/jpt_seleksi
       REDIS_URL: redis://redis:6379
       MINIO_ENDPOINT: minio
@@ -77,6 +81,7 @@ services:
   notif-service:
     build: ./notif-service
     environment:
+      TZ: ${TZ:-Asia/Jakarta}
       PORT: "4000"
       PASETO_SERVICE_PUBLIC_KEY: ${PASETO_SERVICE_PUBLIC_KEY:?wajib di-set}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -97,6 +102,8 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
+      TZ: ${TZ:-Asia/Jakarta}
+      PGTZ: ${TZ:-Asia/Jakarta}
       POSTGRES_USER: jpt
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jpt_dev_password}
       POSTGRES_DB: jpt_seleksi
@@ -121,6 +128,7 @@ services:
     image: pgsty/silo:latest
     command: server /data --console-address ":9001"
     environment:
+      TZ: ${TZ:-Asia/Jakarta}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-jpt-minio}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio_dev_password}
     ports:
@@ -156,6 +164,7 @@ services:
       target: builder
     profiles: ["tooling"]
     environment:
+      TZ: ${TZ:-Asia/Jakarta}
       DATABASE_URL: postgresql://jpt:${POSTGRES_PASSWORD:-jpt_dev_password}@postgres:5432/jpt_seleksi
       TTD_CERT_PASSPHRASE: ${TTD_CERT_PASSPHRASE:-ganti-passphrase-ini}
       MINIO_ENDPOINT: minio

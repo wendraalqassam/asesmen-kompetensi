@@ -8,7 +8,11 @@ import { ubahQuery } from "@/lib/query-string";
 import { daftarAuditLogPaged, opsiFilterAudit } from "@/features/audit/queries";
 import { ToolbarAuditLog } from "@/features/audit/components/toolbar-audit-log";
 
-const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
+const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Jakarta",
+});
 
 export default async function AuditLogPage({
   searchParams,

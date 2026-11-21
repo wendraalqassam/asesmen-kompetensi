@@ -215,6 +215,11 @@ setup_awal() {
     info ".env sudah ada — nilai yang sudah diisi tidak akan ditimpa."
   fi
 
+  if env_kosong TZ; then
+    env_set TZ "Asia/Jakarta"
+    ok "Zona waktu (TZ) disetel ke Asia/Jakarta (WIB)."
+  fi
+
   local ringkasan=()
 
   # 4 variabel di bawah ini WAJIB (docker-compose pakai ${VAR:?wajib di-set}) —

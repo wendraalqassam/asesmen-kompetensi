@@ -9,7 +9,11 @@ import { PemilihProviderWa } from "@/features/notifikasi/components/pemilih-prov
 import { PanelStatusWa } from "@/features/notifikasi/components/panel-status-wa";
 import { FormUjiKirim } from "@/features/notifikasi/components/form-uji-kirim";
 
-const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
+const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Jakarta",
+});
 const VARIAN_STATUS = { antri: "outline", terkirim: "default", gagal: "destructive" } as const;
 
 export default async function PengaturanNotifikasiPage() {

@@ -45,7 +45,7 @@ async function buatPdfRekap(kegiatanJabatanId: string) {
   y -= 16;
   tulis(`Jabatan Target: ${jabatan.namaJabatan}`, 50, y);
   y -= 14;
-  tulis(`Tanggal Dokumen: ${new Intl.DateTimeFormat("id-ID", { dateStyle: "long" }).format(new Date())}`, 50, y);
+  tulis(`Tanggal Dokumen: ${new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" }).format(new Date())}`, 50, y);
   y -= 28;
 
   const kolom = [
