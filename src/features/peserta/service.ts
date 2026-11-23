@@ -5,7 +5,7 @@ import type { StatusKegiatan } from "@/generated/prisma/client";
 import { ImportPesertaBanyakSchema, TambahPesertaSchema, type TambahPesertaInput } from "@/features/peserta/schema";
 
 const MIME_PDF = "application/pdf";
-const MAX_UKURAN_PDF = 20 * 1024 * 1024; // 20 MB
+const MAX_UKURAN_PDF = 100 * 1024 * 1024; // 100 MB (diselaraskan dengan Nginx & Cloudflare)
 
 export type JenisDokumenPeserta = "drh" | "saci";
 

@@ -61,7 +61,7 @@ const VARIAN_STATUS: Record<StatusBarisMassal, "secondary" | "outline" | "destru
   error: "destructive",
 };
 
-const MAX_UKURAN_PDF = 20 * 1024 * 1024; // 20 MB
+const MAX_UKURAN_PDF = 100 * 1024 * 1024; // 100 MB (diselaraskan dengan Nginx & Cloudflare)
 
 function bersihkanBagianNama(teks: string): string {
   return teks
@@ -140,7 +140,7 @@ function analisisFile(
         namaFileTujuan: null,
         status: "error",
         bisaDicentang: false,
-        keterangan: "Ukuran file melebihi batas maksimal 20 MB",
+        keterangan: "Ukuran file melebihi batas maksimal 100 MB",
       };
     }
 

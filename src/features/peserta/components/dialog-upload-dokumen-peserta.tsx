@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, ExternalLink, FileText, FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +17,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { uploadDokumenPesertaAction } from "@/features/peserta/actions";
 
 export interface PesertaUntukUploadDokumen {
   id: string;
@@ -44,8 +44,9 @@ export function DialogUploadDokumenPeserta({
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [loading, setLoading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
 
   const jabatanLabel = (peserta.jabatanTarget?.trim() || namaJabatanDefault?.trim() || "Jabatan Target")
     .replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
@@ -62,22 +63,48 @@ export function DialogUploadDokumenPeserta({
   const adaDrh = Boolean(peserta.drhObjectKey);
   const adaSaci = Boolean(peserta.saciObjectKey);
 
-  function kirim(formData: FormData) {
+  async function kirim(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!formRef.current) return;
+    const formData = new FormData(formRef.current);
+    const fileDrh = formData.get("fileDrh");
+    const fileSaci = formData.get("fileSaci");
+    const adaFileDrh = fileDrh instanceof File && fileDrh.size > 0;
+    const adaFileSaci = fileSaci instanceof File && fileSaci.size > 0;
+
+    if (!adaFileDrh && !adaFileSaci) {
+      setError("Pilih minimal satu file PDF (DRH atau SACI) untuk diunggah");
+      return;
+    }
+
     setError(null);
-    startTransition(async () => {
-      try {
-        const hasil = await uploadDokumenPesertaAction(kegiatanId, kegiatanJabatanId, peserta.id, formData);
-        if (!hasil.ok) {
-          setError(hasil.error);
-          return;
-        }
+    setLoading(true);
+
+    try {
+      const res = await fetch(`/api/peserta/${peserta.id}/dokumen?kegiatanJabatanId=${kegiatanJabatanId}`, {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json().catch(() => null);
+
+      if (res.ok && data?.ok) {
         toast.success(`Dokumen peserta ${peserta.nama} berhasil diunggah`);
         formRef.current?.reset();
         setOpen(false);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Gagal mengunggah dokumen (koneksi terputus)");
+        router.refresh();
+      } else {
+        if (res.status === 413) {
+          setError("Ukuran file terlalu besar melebihi batas maksimal server (100 MB)");
+        } else {
+          setError(data?.error || `Gagal mengunggah dokumen (HTTP ${res.status})`);
+        }
       }
-    });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Koneksi terputus saat mengunggah dokumen");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -105,7 +132,7 @@ export function DialogUploadDokumenPeserta({
             </DialogDescription>
           </DialogHeader>
 
-          <form ref={formRef} action={kirim} className="flex flex-col gap-3 min-w-0">
+          <form ref={formRef} onSubmit={kirim} className="flex flex-col gap-3 min-w-0">
             {/* Blok Dokumen DRH */}
             <div className="rounded-lg border p-3 flex flex-col gap-2 min-w-0">
               <div className="flex items-center justify-between gap-2">
@@ -211,11 +238,11 @@ export function DialogUploadDokumenPeserta({
             {error && <p className="text-xs text-destructive">{error}</p>}
 
             <DialogFooter className="pt-1">
-              <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} disabled={loading}>
                 Batal
               </Button>
-              <Button type="submit" size="sm" disabled={pending}>
-                {pending ? "Mengunggah..." : "Simpan Dokumen"}
+              <Button type="submit" size="sm" disabled={loading}>
+                {loading ? "Mengunggah..." : "Simpan Dokumen"}
               </Button>
             </DialogFooter>
           </form>
