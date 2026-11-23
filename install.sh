@@ -506,14 +506,24 @@ start_semua() {
   ok "Semua container telah dinyalakan."
 }
 
+sinkronkan_sequence() {
+  info "Memeriksa & menyinkronkan sequence database PostgreSQL..."
+  $DC exec -T postgres psql -U jpt -d jpt_seleksi -c "
+  SELECT setval(pg_get_serial_sequence('audit_log', 'id'), COALESCE((SELECT MAX(id) FROM audit_log), 0) + 1, false);
+  SELECT setval(pg_get_serial_sequence('kompetensi_level', 'id'), COALESCE((SELECT MAX(id) FROM kompetensi_level), 0) + 1, false);
+  " >/dev/null 2>&1 || true
+}
+
 migrasi_db() {
   judul "Migrasi Database"
   $DC --profile tooling run --rm tooling npx prisma migrate deploy
+  sinkronkan_sequence
 }
 
 seed_db() {
   judul "Seed Data Master + Super Admin"
   $DC --profile tooling run --rm tooling npx prisma db seed
+  sinkronkan_sequence
 }
 
 status_container() {
@@ -535,6 +545,8 @@ lihat_log() {
 restart_semua() {
   judul "Restart"
   $DC restart
+  sinkronkan_sequence
+  ok "Semua container di-restart."
 }
 
 stop_semua() {

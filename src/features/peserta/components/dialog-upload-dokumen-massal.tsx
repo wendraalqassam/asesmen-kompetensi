@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Files, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +19,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { uploadDokumenPesertaAction } from "@/features/peserta/actions";
 
 export interface PesertaRingkasMassal {
   id: string;
@@ -285,7 +284,7 @@ export function DialogUploadDokumenMassal({
   const [progresTeks, setProgresTeks] = useState<string | null>(null);
   const [hasil, setHasil] = useState<HasilUploadMassal | null>(null);
   const [resetKey, setResetKey] = useState(0);
-  const [pendingUpload, startUpload] = useTransition();
+  const [pendingUpload, setPendingUpload] = useState(false);
   const router = useRouter();
 
   function tutupDanReset(sudahUpload: boolean) {
@@ -330,13 +329,15 @@ export function DialogUploadDokumenMassal({
     setDicentang(dipilih ? new Set(barisBisaDicentang.map((b) => b.index)) : new Set());
   }
 
-  function jalankanUpload() {
+  async function jalankanUpload() {
     const terpilih = baris.filter((b) => dicentang.has(b.index) && b.peserta && b.jenis);
     if (terpilih.length === 0) return;
 
     setError(null);
-    startUpload(async () => {
-      // Kelompokkan per peserta agar DRH + SACI milik peserta yang sama diunggah dalam 1 transaksi per peserta
+    setPendingUpload(true);
+
+    try {
+      // Kelompokkan per peserta agar DRH + SACI milik peserta yang sama diunggah per peserta
       const perPeserta = new Map<
         string,
         { peserta: PesertaRingkasMassal; drh?: BarisPratinjauMassal; saci?: BarisPratinjauMassal }
@@ -363,18 +364,28 @@ export function DialogUploadDokumenMassal({
         if (grup.drh) formData.set("fileDrh", grup.drh.file);
         if (grup.saci) formData.set("fileSaci", grup.saci.file);
 
-        const res = await uploadDokumenPesertaAction(
-          kegiatanId,
-          kegiatanJabatanId,
-          grup.peserta.id,
-          formData,
-        );
+        try {
+          const res = await fetch(
+            `/api/peserta/${grup.peserta.id}/dokumen?kegiatanJabatanId=${kegiatanJabatanId}`,
+            {
+              method: "POST",
+              body: formData,
+            },
+          );
 
-        if (res.ok) {
-          berhasil += jmlFileGrup;
-        } else {
-          if (grup.drh) gagal.push({ namaFile: grup.drh.namaFileAsli, alasan: res.error });
-          if (grup.saci) gagal.push({ namaFile: grup.saci.namaFileAsli, alasan: res.error });
+          const data = await res.json().catch(() => null);
+
+          if (res.ok && data?.ok) {
+            berhasil += jmlFileGrup;
+          } else {
+            const alasan = data?.error || `Gagal mengunggah (HTTP ${res.status})`;
+            if (grup.drh) gagal.push({ namaFile: grup.drh.namaFileAsli, alasan });
+            if (grup.saci) gagal.push({ namaFile: grup.saci.namaFileAsli, alasan });
+          }
+        } catch (fetchErr) {
+          const alasan = fetchErr instanceof Error ? fetchErr.message : "Koneksi terputus saat mengunggah";
+          if (grup.drh) gagal.push({ namaFile: grup.drh.namaFileAsli, alasan });
+          if (grup.saci) gagal.push({ namaFile: grup.saci.namaFileAsli, alasan });
         }
       }
 
@@ -384,7 +395,9 @@ export function DialogUploadDokumenMassal({
       if (berhasil > 0) {
         toast.success(`${berhasil} dokumen berhasil diunggah`);
       }
-    });
+    } finally {
+      setPendingUpload(false);
+    }
   }
 
   return (

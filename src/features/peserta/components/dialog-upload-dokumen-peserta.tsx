@@ -65,14 +65,18 @@ export function DialogUploadDokumenPeserta({
   function kirim(formData: FormData) {
     setError(null);
     startTransition(async () => {
-      const hasil = await uploadDokumenPesertaAction(kegiatanId, kegiatanJabatanId, peserta.id, formData);
-      if (!hasil.ok) {
-        setError(hasil.error);
-        return;
+      try {
+        const hasil = await uploadDokumenPesertaAction(kegiatanId, kegiatanJabatanId, peserta.id, formData);
+        if (!hasil.ok) {
+          setError(hasil.error);
+          return;
+        }
+        toast.success(`Dokumen peserta ${peserta.nama} berhasil diunggah`);
+        formRef.current?.reset();
+        setOpen(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Gagal mengunggah dokumen (koneksi terputus)");
       }
-      toast.success(`Dokumen peserta ${peserta.nama} berhasil diunggah`);
-      formRef.current?.reset();
-      setOpen(false);
     });
   }
 

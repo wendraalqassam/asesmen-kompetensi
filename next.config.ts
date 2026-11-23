@@ -35,7 +35,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["asesmen.arindra.online", "asesmen-penilaian.arindra.online"],
   experimental: {
     serverActions: {
-      bodySizeLimit: "50mb",
+      bodySizeLimit: "100mb",
+      allowedOrigins: ["asesmen.arindra.online", "asesmen-penilaian.arindra.online"],
     },
   },
   // exceljs -> unzipper punya optional require('@aws-sdk/client-s3') (fitur S3
