@@ -221,7 +221,7 @@ async function DashboardAsesor({ asesorId }: { asesorId: string }) {
                 {belumSelesai.map((t, index) => (
                   <TableRow key={t.id}>
                     <TableCell className="pl-6 font-mono text-xs text-muted-foreground">
-                      {t.kegiatanPeserta.noUrut ?? index + 1}
+                      {index + 1}
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col">
