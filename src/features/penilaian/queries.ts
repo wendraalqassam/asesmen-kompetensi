@@ -26,6 +26,7 @@ export async function tugasAsesor(asesorId: string) {
     },
     orderBy: [
       { kegiatanPeserta: { kegiatanJabatan: { createdAt: "desc" } } },
+      { kegiatanPeserta: { noUrut: "asc" } },
       { metode: { urutan: "asc" } },
     ],
   });

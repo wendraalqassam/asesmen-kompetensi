@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { CheckCircle2, ClipboardList } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardList } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TableEmptyState } from "@/components/shared/table-empty-state";
@@ -152,7 +153,7 @@ async function DashboardAsesor({ asesorId }: { asesorId: string }) {
     { label: "Selesai", nilai: selesai },
   ];
 
-  const belumSelesai = tugas.filter((t) => t.statusPengerjaan !== "selesai").slice(0, 5);
+  const belumSelesai = tugas.filter((t) => t.statusPengerjaan !== "selesai");
 
   const dataStatusTugas: BarDatum[] = [
     { label: "Belum Dikerjakan", jumlah: belum, warna: "var(--muted-foreground)" },
@@ -187,8 +188,18 @@ async function DashboardAsesor({ asesorId }: { asesorId: string }) {
       )}
 
       <Card>
-        <CardHeader>
-          <CardTitle>Tugas Perlu Dikerjakan</CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between gap-4 pb-3">
+          <div>
+            <CardTitle>Tugas Perlu Dikerjakan</CardTitle>
+            <p className="text-xs text-muted-foreground mt-1">
+              Menampilkan {belumSelesai.length} tugas yang belum selesai dinilai.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/penilaian" className="gap-1.5 text-xs">
+              Buka Penilaian Saya <ArrowRight className="size-3.5" />
+            </Link>
+          </Button>
         </CardHeader>
         <CardContent className="p-0">
           {belumSelesai.length === 0 ? (
@@ -197,24 +208,68 @@ async function DashboardAsesor({ asesorId }: { asesorId: string }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-6">Peserta</TableHead>
+                  <TableHead className="w-12 pl-6">No.</TableHead>
+                  <TableHead>Peserta</TableHead>
+                  <TableHead>Kegiatan &amp; Jabatan</TableHead>
                   <TableHead>Metode</TableHead>
-                  <TableHead className="pr-6">Status</TableHead>
+                  <TableHead>Progres</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="pr-6 text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {belumSelesai.map((t) => (
+                {belumSelesai.map((t, index) => (
                   <TableRow key={t.id}>
-                    <TableCell className="pl-6">
-                      <Link href={`/penilaian/${t.id}`} className="font-medium hover:underline">
-                        {t.kegiatanPeserta.peserta.nama}
-                      </Link>
+                    <TableCell className="pl-6 font-mono text-xs text-muted-foreground">
+                      {t.kegiatanPeserta.noUrut ?? index + 1}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{t.metode.nama}</TableCell>
-                    <TableCell className="pr-6">
-                      <Badge variant={VARIAN_STATUS_TUGAS[t.statusPengerjaan]}>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <Link href={`/penilaian/${t.id}`} className="font-medium hover:underline text-sm">
+                          {t.kegiatanPeserta.peserta.nama}
+                        </Link>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {t.kegiatanPeserta.peserta.nip}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col text-xs">
+                        <span className="font-medium text-foreground">
+                          {t.kegiatanPeserta.kegiatanJabatan.namaJabatan}
+                        </span>
+                        <span
+                          className="text-muted-foreground truncate max-w-[220px]"
+                          title={t.kegiatanPeserta.kegiatanJabatan.kegiatan.judul}
+                        >
+                          {t.kegiatanPeserta.kegiatanJabatan.kegiatan.judul}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs font-medium text-muted-foreground">
+                      {t.metode.nama}
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-xs font-mono text-muted-foreground">
+                        {t.progres} Komp.
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={VARIAN_STATUS_TUGAS[t.statusPengerjaan]} className="text-[11px]">
                         {LABEL_STATUS_TUGAS[t.statusPengerjaan]}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="pr-6 text-right">
+                      <Button
+                        asChild
+                        size="sm"
+                        variant={t.statusPengerjaan === "draft" ? "secondary" : "default"}
+                        className="h-7 text-xs px-2.5"
+                      >
+                        <Link href={`/penilaian/${t.id}`}>
+                          {t.statusPengerjaan === "draft" ? "Lanjutkan" : "Mulai Nilai"}
+                        </Link>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
