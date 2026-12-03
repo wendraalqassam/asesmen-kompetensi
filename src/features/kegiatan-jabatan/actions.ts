@@ -9,6 +9,7 @@ import {
   buatKegiatanJabatan,
   editKegiatanJabatan,
   hapusKegiatanJabatan,
+  kembalikanStatus,
   majukanStatus,
   simpanKompetensiSimulasi,
   simpanLevelStandarKompetensi,
@@ -118,7 +119,34 @@ export async function majukanStatusAction(
     return { ok: false, error: err instanceof Error ? err.message : "Gagal memperbarui status" };
   }
   revalidatePath(`/kegiatan/${kegiatanId}/jabatan/${kegiatanJabatanId}`, "layout");
+  revalidatePath(`/kegiatan/${kegiatanId}`);
   revalidatePath("/kegiatan");
+  revalidatePath("/dashboard");
+  revalidatePath("/penilaian");
+  return { ok: true };
+}
+
+export async function kembalikanStatusAction(
+  kegiatanId: string,
+  kegiatanJabatanId: string,
+  alasan?: string,
+): Promise<HasilAksi> {
+  const { id: actorId, role } = await sesiAktif();
+  if (!adalahAdmin(role) || !actorId) {
+    return { ok: false, error: "Hanya admin yang dapat mengembalikan status kegiatan" };
+  }
+
+  try {
+    await kembalikanStatus(kegiatanJabatanId, actorId, alasan);
+  } catch (err) {
+    return { ok: false, error: pesanError(err, "Gagal mengembalikan status ke tahap sebelumnya") };
+  }
+  revalidatePath(`/kegiatan/${kegiatanId}/jabatan/${kegiatanJabatanId}`, "layout");
+  revalidatePath(`/kegiatan/${kegiatanId}`);
+  revalidatePath("/kegiatan");
+  revalidatePath("/dashboard");
+  revalidatePath("/penilaian");
+  revalidatePath("/tanda-tangan");
   return { ok: true };
 }
 

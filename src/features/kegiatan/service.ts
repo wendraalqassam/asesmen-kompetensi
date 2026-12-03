@@ -10,6 +10,11 @@ export function statusBerikutnya(status: StatusKegiatan): StatusKegiatan | null 
   return idx >= 0 && idx < URUTAN_STATUS.length - 1 ? URUTAN_STATUS[idx + 1] : null;
 }
 
+export function statusSebelumnya(status: StatusKegiatan): StatusKegiatan | null {
+  const idx = URUTAN_STATUS.indexOf(status);
+  return idx > 0 ? URUTAN_STATUS[idx - 1] : null;
+}
+
 /**
  * Sejak status "berlangsung" (asesor mulai menilai), pengaturan yang
  * memengaruhi perhitungan hasil (Level Standar, Metode & Bobot, Kompetensi

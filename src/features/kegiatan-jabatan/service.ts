@@ -8,7 +8,7 @@ import {
   SimpanMetodeSchema,
 } from "@/features/kegiatan-jabatan/schema";
 import { masalahKesiapanStatus, type TujuanPerbaikanStatus } from "@/features/kegiatan-jabatan/queries";
-import { pengaturanTerkunci, statusBerikutnya } from "@/features/kegiatan/service";
+import { pengaturanTerkunci, statusBerikutnya, statusSebelumnya } from "@/features/kegiatan/service";
 
 /**
  * Error majukanStatus yang bawa PETUNJUK KE MANA harus pergi utk
@@ -293,6 +293,83 @@ export async function majukanStatus(kegiatanJabatanId: string, actorId: string |
         detail: { dari: jabatan.status, ke: berikutnya },
       },
     });
+    return updated;
+  });
+}
+
+/**
+ * Kembalikan Target Jabatan satu tahap ke belakang (final -> review,
+ * review -> berlangsung, berlangsung -> persiapan, persiapan -> draft).
+ * Bila dikembalikan dari "final" ke "review", arsip snapshot hasil final
+ * (hasil_peserta, hasil_kompetensi, kegiatan_jabatan_snapshot) dihapus agar
+ * rekap kembali dihitung live dan grafik dashboard tetap konsisten, serta
+ * dokumen rekap yang masih menunggu tanda tangan otomatis dibatalkan.
+ * Seluruh penilaian yang sudah diinput asesor/admin tetap tersimpan utuh.
+ */
+export async function kembalikanStatus(
+  kegiatanJabatanId: string,
+  actorId: string | null,
+  alasan?: string,
+) {
+  const jabatan = await db.kegiatanJabatan.findUniqueOrThrow({ where: { id: kegiatanJabatanId } });
+  const sebelumnya = statusSebelumnya(jabatan.status);
+  if (!sebelumnya) {
+    throw new Error("Target Jabatan sudah berada pada tahap awal (draf)");
+  }
+
+  const alasanBersih = alasan?.trim() || undefined;
+
+  return db.$transaction(async (tx) => {
+    let jumlahDokumenDibatalkan = 0;
+
+    if (jabatan.status === "final") {
+      const pesertaList = await tx.kegiatanPeserta.findMany({
+        where: { kegiatanJabatanId },
+        select: { id: true },
+      });
+      const pesertaIds = pesertaList.map((p) => p.id);
+
+      if (pesertaIds.length > 0) {
+        const hasilList = await tx.hasilPeserta.findMany({
+          where: { kegiatanPesertaId: { in: pesertaIds } },
+          select: { id: true },
+        });
+        const hasilIds = hasilList.map((h) => h.id);
+        if (hasilIds.length > 0) {
+          await tx.hasilKompetensi.deleteMany({ where: { hasilPesertaId: { in: hasilIds } } });
+          await tx.hasilPeserta.deleteMany({ where: { id: { in: hasilIds } } });
+        }
+      }
+
+      await tx.kegiatanJabatanSnapshot.deleteMany({ where: { kegiatanJabatanId } });
+
+      const batalDok = await tx.dokumen.updateMany({
+        where: { kegiatanJabatanId, status: "menunggu_ttd" },
+        data: { status: "dibatalkan" },
+      });
+      jumlahDokumenDibatalkan = batalDok.count;
+    }
+
+    const updated = await tx.kegiatanJabatan.update({
+      where: { id: kegiatanJabatanId },
+      data: { status: sebelumnya },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: actorId,
+        aksi: "kegiatan_jabatan.kembalikan_status",
+        entitas: "kegiatan_jabatan",
+        entitasId: kegiatanJabatanId,
+        detail: {
+          dari: jabatan.status,
+          ke: sebelumnya,
+          ...(alasanBersih ? { alasan: alasanBersih } : {}),
+          ...(jumlahDokumenDibatalkan > 0 ? { dokumenDibatalkan: jumlahDokumenDibatalkan } : {}),
+        },
+      },
+    });
+
     return updated;
   });
 }
