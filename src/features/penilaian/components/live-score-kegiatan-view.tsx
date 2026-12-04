@@ -283,7 +283,7 @@ export function LiveScoreKegiatanView({ data, adaBanyakKegiatan }: Props) {
                     <div>
                       <CardTitle className="text-lg font-bold">{jabatan.namaJabatan}</CardTitle>
                       <CardDescription className="text-xs mt-0.5">
-                        {grafikPeserta.length} peserta ditugaskan ({grafikPeserta.filter((p) => p.lengkap).length} lengkap)
+                        {grafikPeserta.length} peserta ({grafikPeserta.filter((p) => p.lengkap).length} selesai)
                         {" • "}Klik baris peserta untuk melihat grafik kompetensi
                       </CardDescription>
                     </div>
@@ -296,7 +296,7 @@ export function LiveScoreKegiatanView({ data, adaBanyakKegiatan }: Props) {
                       <TableEmptyState icon={BarChart3}>
                         {cari
                           ? "Tidak ada peserta yang cocok dengan kata kunci pencarian."
-                          : "Belum ada peserta yang ditugaskan kepada Anda pada Target Jabatan ini."}
+                          : "Belum ada peserta pada Target Jabatan ini."}
                       </TableEmptyState>
                     ) : (
                       <Table>
