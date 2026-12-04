@@ -298,13 +298,13 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
               <div className="mt-2.5 grid grid-cols-3 gap-2 rounded-md border bg-muted/30 px-3 py-2">
                 <div>
                   <div className="text-[11px] text-muted-foreground">Total Capaian</div>
-                  <div className="font-mono text-sm font-bold text-sky-600 dark:text-sky-400">
+                  <div className="font-mono text-sm font-bold text-[#E27A5B]">
                     {pesertaAktif.totalSkor !== null ? pesertaAktif.totalSkor.toFixed(2) : "-"}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11px] text-muted-foreground">Total Standar</div>
-                  <div className="font-mono text-sm font-bold text-[#3B629B] dark:text-blue-400">
+                  <div className="font-mono text-sm font-bold text-[#168C83] dark:text-teal-400">
                     {pesertaAktif.totalStandar !== null ? pesertaAktif.totalStandar : "-"}
                   </div>
                 </div>

@@ -5,8 +5,8 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ItemGrafikKompetensi } from "@/features/hasil/queries";
 
-const WARNA_CAPAIAN = "#1DB4F0";
-const WARNA_STANDAR = "#3B629B";
+const WARNA_CAPAIAN = "#E27A5B"; // Terracotta
+const WARNA_STANDAR = "#168C83"; // Tosca
 
 function formatAngkaStandar(nilai: number): string {
   return Number.isInteger(nilai) ? String(nilai) : nilai.toFixed(2);
@@ -119,7 +119,7 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
       {/* Header grafik + detail hover terpisah di luar batang (tidak pernah bertumpuk) */}
       <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className="text-xs font-bold tracking-wide text-[#2463A6] dark:text-sky-400 uppercase">
+          <h3 className="text-xs font-bold tracking-wide text-[#168C83] dark:text-teal-400 uppercase">
             GRAFIK KOMPETENSI
           </h3>
           {itemHover ? (
@@ -129,10 +129,10 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
               </span>
               <span className="text-muted-foreground">•</span>
               <span className="font-mono">
-                Capaian: <strong className="text-sky-600 dark:text-sky-400">{itemHover.capaian.toFixed(2)}</strong>
+                Capaian: <strong className="text-[#E27A5B]">{itemHover.capaian.toFixed(2)}</strong>
               </span>
               <span className="font-mono">
-                Standar: <strong className="text-[#3B629B] dark:text-blue-400">{formatAngkaStandar(itemHover.standar)}</strong>
+                Standar: <strong className="text-[#168C83] dark:text-teal-400">{formatAngkaStandar(itemHover.standar)}</strong>
               </span>
               <span className="font-mono">
                 Gap:{" "}
@@ -156,7 +156,7 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-md border-2 border-[#1F3557] bg-white p-1.5 sm:p-2">
+      <div className="overflow-x-auto rounded-md border-2 border-[#168C83] bg-white p-1.5 sm:p-2">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
