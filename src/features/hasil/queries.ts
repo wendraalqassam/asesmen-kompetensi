@@ -262,7 +262,7 @@ export async function grafikKompetensiJabatan(kegiatanJabatanId: string): Promis
             },
           },
         },
-        orderBy: { noUrut: "asc" },
+        orderBy: [{ noUrut: "asc" }, { peserta: { nama: "asc" } }],
       }),
       db.kegiatanJabatanSnapshot.findUnique({
         where: { kegiatanJabatanId },
@@ -317,7 +317,7 @@ export async function grafikKompetensiJabatan(kegiatanJabatanId: string): Promis
       noUrut: true,
       peserta: { select: { nip: true, nama: true, jabatanSaatIni: true } },
     },
-    orderBy: { noUrut: "asc" },
+    orderBy: [{ noUrut: "asc" }, { peserta: { nama: "asc" } }],
   });
 
   const live = await hitungHasilPesertaJabatan(
