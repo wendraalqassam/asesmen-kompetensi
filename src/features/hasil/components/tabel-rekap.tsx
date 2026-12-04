@@ -159,7 +159,7 @@ export function TabelRekap({ rekap, mulaiNomor = 1, sort }: Props) {
         <TableRow>
           <TableHead className="w-12 text-center pl-6">No.</TableHead>
 
-          {renderHeaderSortable("nama", "Peserta", { className: "w-[220px] min-w-44" })}
+          {renderHeaderSortable("nama", "Peserta", { className: "min-w-40" })}
 
           {daftarKompetensi.map((k) =>
             renderHeaderSortable(`komp:${k.kode}`, k.kode, {
@@ -169,10 +169,10 @@ export function TabelRekap({ rekap, mulaiNomor = 1, sort }: Props) {
             }),
           )}
 
-          {renderHeaderSortable("totalSkor", "Total Skor", { className: "whitespace-nowrap" })}
-          {renderHeaderSortable("jpm", "JPM", { className: "whitespace-nowrap" })}
-          {renderHeaderSortable("rekomendasi", "Rekomendasi", { className: "whitespace-nowrap" })}
-          {renderHeaderSortable("kelengkapan", "Kelengkapan", { className: "pr-6 whitespace-nowrap" })}
+          {renderHeaderSortable("totalSkor", "Total Skor")}
+          {renderHeaderSortable("jpm", "JPM")}
+          {renderHeaderSortable("rekomendasi", "Rekomendasi")}
+          {renderHeaderSortable("kelengkapan", "Kelengkapan", { className: "pr-6" })}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -180,34 +180,32 @@ export function TabelRekap({ rekap, mulaiNomor = 1, sort }: Props) {
           const mapCapaian = new Map(r.perKompetensi.map((k) => [k.kode, k.capaian]));
           return (
             <TableRow key={r.kegiatanPesertaId}>
-              <TableCell className="pl-6 text-center font-mono text-xs text-muted-foreground whitespace-nowrap">
+              <TableCell className="pl-6 text-center font-mono text-xs text-muted-foreground">
                 {mulaiNomor + idx}
               </TableCell>
-              <TableCell className="font-medium whitespace-nowrap max-w-[220px] truncate" title={r.nama}>
-                {r.nama}
-              </TableCell>
+              <TableCell className="font-medium">{r.nama}</TableCell>
               {daftarKompetensi.map((k) => {
                 const nilai = mapCapaian.get(k.kode);
                 return (
                   <TableCell
                     key={k.kode}
-                    className="text-center font-mono text-xs text-muted-foreground whitespace-nowrap"
+                    className="text-center font-mono text-xs text-muted-foreground"
                     title={`${k.nama}: ${nilai !== undefined ? nilai.toFixed(2) : "-"}`}
                   >
                     {nilai !== undefined && nilai > 0 ? nilai.toFixed(2) : "0.00"}
                   </TableCell>
                 );
               })}
-              <TableCell className="font-mono font-medium text-foreground whitespace-nowrap">
+              <TableCell className="font-mono font-medium text-foreground">
                 {r.totalSkor !== null ? `${r.totalSkor.toFixed(2)} / ${r.totalStandar}` : "-"}
               </TableCell>
-              <TableCell className="font-mono font-semibold whitespace-nowrap">
+              <TableCell className="font-mono font-semibold">
                 {r.jpm !== null ? `${(r.jpm * 100).toFixed(2)}%` : "-"}
               </TableCell>
-              <TableCell className="whitespace-nowrap">
+              <TableCell>
                 <BadgeRekomendasi rekomendasi={r.lengkap ? r.rekomendasi : null} />
               </TableCell>
-              <TableCell className="pr-6 whitespace-nowrap">
+              <TableCell className="pr-6">
                 {r.lengkap ? (
                   <Badge variant="secondary">Lengkap</Badge>
                 ) : (
