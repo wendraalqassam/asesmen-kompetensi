@@ -12,6 +12,10 @@ function formatAngkaStandar(nilai: number): string {
   return Number.isInteger(nilai) ? String(nilai) : nilai.toFixed(2);
 }
 
+function formatLabelKompetensi(nama: string): string {
+  return nama.replace(/\bkerjasama\b/gi, "Kerja Sama");
+}
+
 function pecahLabel(teks: string, maksKarakter = 34): string[] {
   if (teks.length <= maksKarakter) return [teks];
   const kata = teks.split(" ");
@@ -125,7 +129,8 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
           {itemHover ? (
             <div className="inline-flex flex-wrap items-center gap-2 rounded-md border bg-muted/60 px-2.5 py-0.5 text-[11px]">
               <span className="font-semibold text-foreground">
-                {itemHover.nama} <span className="font-mono text-muted-foreground">({itemHover.kode})</span>
+                {formatLabelKompetensi(itemHover.nama)}{" "}
+                <span className="font-mono text-muted-foreground">({itemHover.kode})</span>
               </span>
               <span className="text-muted-foreground">•</span>
               <span className="font-mono">
@@ -204,7 +209,7 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
 
             const lebarCapaian = Math.max(0, keX(item.capaian) - padLeft);
             const lebarStandar = Math.max(0, keX(item.standar) - padLeft);
-            const labelLines = pecahLabel(item.nama);
+            const labelLines = pecahLabel(formatLabelKompetensi(item.nama));
             const isHovered = hoverIdx === idx;
 
             return (
