@@ -4,7 +4,16 @@ import { statusBerikutnya } from "@/features/kegiatan/service";
 import { totalBobotPerKompetensi } from "@/features/skoring/hitung";
 import { kompetensiBelumTerpetakan } from "@/features/nilai-indikator/queries";
 
-export type TujuanPerbaikanStatus = "metode" | "kompetensi" | "bobot" | "peserta" | "plotting" | "nilai-indikator" | "apk" | "sjt";
+export type TujuanPerbaikanStatus =
+  | "metode"
+  | "kompetensi"
+  | "bobot"
+  | "peserta"
+  | "plotting"
+  | "nilai-indikator"
+  | "apk"
+  | "sjt"
+  | "rekap";
 
 export interface MasalahKesiapanStatus {
   pesan: string;
@@ -188,75 +197,99 @@ export async function masalahKesiapanStatus(kegiatanJabatanId: string): Promise<
     }
   }
 
-  // Nilai APK & SJT wajib lengkap sebelum "Tutup ke Review" (berlangsung -> review)
+  // Sebelum "Tutup ke Review" (berlangsung -> review), seluruh penilaian peserta
+  // (termasuk APK, SJT, dan seluruh metode asesor) WAJIB berstatus Lengkap (submitted).
   if (berikutnya === "review") {
-    const metodeApk = jabatan.metode.find((m) => m.metode.kode === "APK");
-    if (metodeApk) {
-      const kompetensiApkIds = (
-        await db.kegiatanJabatanMetodeKompetensi.findMany({
-          where: { kegiatanJabatanId, metodeId: metodeApk.metodeId },
-          select: { kompetensiId: true },
-        })
-      ).map((c) => c.kompetensiId);
+    const [pesertaList, selWajib, semuaSubmitted] = await Promise.all([
+      db.kegiatanPeserta.findMany({
+        where: { kegiatanJabatanId },
+        select: { id: true, peserta: { select: { nama: true } } },
+        orderBy: [{ noUrut: "asc" }, { peserta: { nama: "asc" } }],
+      }),
+      db.kegiatanJabatanMetodeKompetensi.findMany({
+        where: { kegiatanJabatanId },
+        select: { metodeId: true, kompetensiId: true },
+      }),
+      db.penilaian.findMany({
+        where: { kegiatanPeserta: { kegiatanJabatanId }, status: "submitted" },
+        select: { kegiatanPesertaId: true, metodeId: true, kompetensiId: true },
+      }),
+    ]);
 
-      if (kompetensiApkIds.length > 0) {
-        const pesertaList = await db.kegiatanPeserta.findMany({ where: { kegiatanJabatanId }, select: { id: true } });
-        const penilaianApk = await db.penilaian.findMany({
-          where: {
-            metodeId: metodeApk.metodeId,
-            kompetensiId: { in: kompetensiApkIds },
-            kegiatanPeserta: { kegiatanJabatanId },
-          },
-          select: { kegiatanPesertaId: true },
-        });
-        const terisiPerPeserta = new Map<string, number>();
-        for (const p of penilaianApk) {
-          terisiPerPeserta.set(p.kegiatanPesertaId, (terisiPerPeserta.get(p.kegiatanPesertaId) ?? 0) + 1);
-        }
-        const belumLengkap = pesertaList.filter(
-          (kp) => (terisiPerPeserta.get(kp.id) ?? 0) < kompetensiApkIds.length,
-        );
-        if (belumLengkap.length > 0) {
-          masalah.push({
-            pesan: `Nilai APK belum lengkap untuk ${belumLengkap.length} dari ${pesertaList.length} peserta`,
-            tujuan: "apk",
-          });
+    if (pesertaList.length === 0) {
+      masalah.push({ pesan: "Belum ada peserta pada Target Jabatan ini", tujuan: "peserta" });
+    } else {
+      const submittedSet = new Set(
+        semuaSubmitted.map((p) => `${p.kegiatanPesertaId}:${p.metodeId}:${p.kompetensiId}`),
+      );
+
+      // Cek spesifik APK (jika metode APK aktif)
+      const metodeApk = jabatan.metode.find((m) => m.metode.kode === "APK");
+      if (metodeApk) {
+        const kompetensiApkIds = selWajib
+          .filter((c) => c.metodeId === metodeApk.metodeId)
+          .map((c) => c.kompetensiId);
+        if (kompetensiApkIds.length > 0) {
+          const apkBelumLengkap = pesertaList.filter((kp) =>
+            kompetensiApkIds.some((kId) => !submittedSet.has(`${kp.id}:${metodeApk.metodeId}:${kId}`)),
+          );
+          if (apkBelumLengkap.length > 0) {
+            masalah.push({
+              pesan: `Nilai APK belum lengkap untuk ${apkBelumLengkap.length} dari ${pesertaList.length} peserta`,
+              tujuan: "apk",
+            });
+          }
         }
       }
-    }
 
-    const metodeSjt = jabatan.metode.find((m) => m.metode.kode === "SJT");
-    if (metodeSjt) {
-      const kompetensiSjtIds = (
-        await db.kegiatanJabatanMetodeKompetensi.findMany({
-          where: { kegiatanJabatanId, metodeId: metodeSjt.metodeId },
-          select: { kompetensiId: true },
-        })
-      ).map((c) => c.kompetensiId);
+      // Cek spesifik SJT (jika metode SJT aktif)
+      const metodeSjt = jabatan.metode.find((m) => m.metode.kode === "SJT");
+      if (metodeSjt) {
+        const kompetensiSjtIds = selWajib
+          .filter((c) => c.metodeId === metodeSjt.metodeId)
+          .map((c) => c.kompetensiId);
+        if (kompetensiSjtIds.length > 0) {
+          const sjtBelumLengkap = pesertaList.filter((kp) =>
+            kompetensiSjtIds.some((kId) => !submittedSet.has(`${kp.id}:${metodeSjt.metodeId}:${kId}`)),
+          );
+          if (sjtBelumLengkap.length > 0) {
+            masalah.push({
+              pesan: `Nilai SJT belum lengkap untuk ${sjtBelumLengkap.length} dari ${pesertaList.length} peserta`,
+              tujuan: "sjt",
+            });
+          }
+        }
+      }
 
-      if (kompetensiSjtIds.length > 0) {
-        const pesertaList = await db.kegiatanPeserta.findMany({ where: { kegiatanJabatanId }, select: { id: true } });
-        const penilaianSjt = await db.penilaian.findMany({
-          where: {
-            metodeId: metodeSjt.metodeId,
-            kompetensiId: { in: kompetensiSjtIds },
-            kegiatanPeserta: { kegiatanJabatanId },
-          },
-          select: { kegiatanPesertaId: true },
+      // Cek kelengkapan menyeluruh setiap peserta (identik dengan kolom Kelengkapan di Rekap Hasil)
+      const selWajibByKomp = new Map<number, number[]>();
+      for (const mk of selWajib) {
+        const list = selWajibByKomp.get(mk.kompetensiId);
+        if (list) list.push(mk.metodeId);
+        else selWajibByKomp.set(mk.kompetensiId, [mk.metodeId]);
+      }
+
+      const pesertaBelumLengkap = pesertaList.filter((kp) => {
+        if (jabatan.kompetensi.length === 0) return true;
+        return jabatan.kompetensi.some((k) => {
+          const metodeIds = selWajibByKomp.get(k.kompetensiId) ?? [];
+          if (metodeIds.length === 0) return true;
+          return metodeIds.some((mId) => !submittedSet.has(`${kp.id}:${mId}:${k.kompetensiId}`));
         });
-        const terisiPerPeserta = new Map<string, number>();
-        for (const p of penilaianSjt) {
-          terisiPerPeserta.set(p.kegiatanPesertaId, (terisiPerPeserta.get(p.kegiatanPesertaId) ?? 0) + 1);
-        }
-        const belumLengkap = pesertaList.filter(
-          (kp) => (terisiPerPeserta.get(kp.id) ?? 0) < kompetensiSjtIds.length,
-        );
-        if (belumLengkap.length > 0) {
-          masalah.push({
-            pesan: `Nilai SJT belum lengkap untuk ${belumLengkap.length} dari ${pesertaList.length} peserta`,
-            tujuan: "sjt",
-          });
-        }
+      });
+
+      if (pesertaBelumLengkap.length > 0) {
+        const contohNama =
+          pesertaBelumLengkap.length <= 3
+            ? pesertaBelumLengkap.map((kp) => kp.peserta.nama).join(", ")
+            : `${pesertaBelumLengkap
+                .slice(0, 3)
+                .map((kp) => kp.peserta.nama)
+                .join(", ")}, dan ${pesertaBelumLengkap.length - 3} lainnya`;
+        masalah.push({
+          pesan: `Masih ada ${pesertaBelumLengkap.length} dari ${pesertaList.length} peserta yang belum lengkap penilaiannya (${contohNama})`,
+          tujuan: "rekap",
+        });
       }
     }
   }

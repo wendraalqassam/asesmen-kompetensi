@@ -21,6 +21,7 @@ export async function SubnavJabatan({ kegiatanId, kegiatanJabatanId }: { kegiata
   const adaMasalahNilaiIndikator = masalah.some((m) => m.tujuan === "nilai-indikator");
   const adaMasalahApk = masalah.some((m) => m.tujuan === "apk");
   const adaMasalahSjt = masalah.some((m) => m.tujuan === "sjt");
+  const adaMasalahRekap = masalah.some((m) => m.tujuan === "rekap");
 
   const items: { href: string; label: string; peringatan?: boolean }[] = [
     { href: dasar, label: "Matriks", peringatan: adaMasalahRingkasan },
@@ -36,7 +37,7 @@ export async function SubnavJabatan({ kegiatanId, kegiatanJabatanId }: { kegiata
     items.push({ href: `${dasar}/sjt`, label: "Nilai SJT", peringatan: adaMasalahSjt });
   }
 
-  items.push({ href: `${dasar}/rekap`, label: "Rekap Hasil" });
+  items.push({ href: `${dasar}/rekap`, label: "Rekap Hasil", peringatan: adaMasalahRekap });
   items.push({ href: `${dasar}/grafik-kompetensi`, label: "Grafik Kompetensi" });
 
   return <TabNav items={items} />;

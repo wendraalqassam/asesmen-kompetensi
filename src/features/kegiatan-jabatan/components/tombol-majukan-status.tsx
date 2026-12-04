@@ -44,6 +44,8 @@ function tujuanKe(
       return { href: `${dasar}/apk`, label: "Buka Nilai APK" };
     case "sjt":
       return { href: `${dasar}/sjt`, label: "Buka Nilai SJT" };
+    case "rekap":
+      return { href: `${dasar}/rekap`, label: "Buka Rekap Hasil" };
   }
 }
 
@@ -74,9 +76,12 @@ export function TombolMajukanStatus({
       // Asesor belum lengkap perbaikannya ada di tab Plotting sendiri.
       if ("tujuan" in hasil) {
         const { href, label: labelAksi } = tujuanKe(hasil.tujuan, kegiatanId, kegiatanJabatanId);
-        toast.error(hasil.error, { action: { label: labelAksi, onClick: () => router.push(href) } });
+        toast.error(hasil.error, {
+          duration: 7000,
+          action: { label: labelAksi, onClick: () => router.push(href) },
+        });
       } else {
-        toast.error(hasil.error);
+        toast.error(hasil.error, { duration: 7000 });
       }
     });
   }
