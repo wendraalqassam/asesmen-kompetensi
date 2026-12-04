@@ -374,7 +374,12 @@ export function LiveScoreKegiatanView({ data, adaBanyakKegiatan }: Props) {
                                 {terbuka && (
                                   <TableRow className="bg-muted/20 hover:bg-muted/20">
                                     <TableCell colSpan={7} className="px-4 py-4 sm:px-6">
-                                      <GrafikKompetensiChart namaPeserta={p.nama} data={p.perKompetensi} />
+                                      <GrafikKompetensiChart
+                                        namaPeserta={p.nama}
+                                        data={p.perKompetensi}
+                                        jpm={p.jpm}
+                                        lengkap={p.lengkap}
+                                      />
                                     </TableCell>
                                   </TableRow>
                                 )}

@@ -322,6 +322,8 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
                 <GrafikKompetensiChart
                   namaPeserta={pesertaAktif.nama}
                   data={pesertaAktif.perKompetensi}
+                  jpm={pesertaAktif.jpm}
+                  lengkap={pesertaAktif.lengkap}
                 />
               </CardContent>
             )}
@@ -389,7 +391,12 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
                 </CardHeader>
                 {terbuka && (
                   <CardContent className="pt-4">
-                    <GrafikKompetensiChart namaPeserta={p.nama} data={p.perKompetensi} />
+                    <GrafikKompetensiChart
+                      namaPeserta={p.nama}
+                      data={p.perKompetensi}
+                      jpm={p.jpm}
+                      lengkap={p.lengkap}
+                    />
                   </CardContent>
                 )}
               </Card>
