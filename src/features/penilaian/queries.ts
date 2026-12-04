@@ -1,7 +1,12 @@
 import { cache } from "react";
 import { db } from "@/server/db";
 import type { StatusKegiatan } from "@/generated/prisma/client";
-import { rekapKegiatanJabatan, type BarisRekap } from "@/features/hasil/queries";
+import {
+  grafikKompetensiJabatan,
+  rekapKegiatanJabatan,
+  type BarisRekap,
+  type PesertaGrafikKompetensi,
+} from "@/features/hasil/queries";
 
 /**
  * Tugas (peserta+metode) milik seorang asesor, lengkap dengan progres
@@ -201,6 +206,8 @@ export interface RekapLiveScoreJabatanItem {
     status: string;
   };
   rekap: BarisRekap[];
+  /** Daftar peserta beserta capaian vs standar utk tab Grafik Kompetensi (utk asesor: khusus peserta yg ditugaskan kepadanya). */
+  grafikPeserta: PesertaGrafikKompetensi[];
   totalPeserta: number;
   totalLengkap: number;
 }
@@ -268,12 +275,34 @@ export async function liveScoreKegiatan(
 
   const daftarRekap: RekapLiveScoreJabatanItem[] = await Promise.all(
     jabatanList.map(async (jabatan) => {
-      const rekap = await rekapKegiatanJabatan(jabatan.id);
+      const [rekap, grafikSemua, penugasanAsesor] = await Promise.all([
+        rekapKegiatanJabatan(jabatan.id),
+        grafikKompetensiJabatan(jabatan.id),
+        !isSuperOrAdmin && asesorId
+          ? db.penugasanAsesor.findMany({
+              where: {
+                asesorId,
+                kegiatanPeserta: { kegiatanJabatanId: jabatan.id },
+              },
+              select: { kegiatanPesertaId: true },
+              distinct: ["kegiatanPesertaId"],
+            })
+          : Promise.resolve(null),
+      ]);
+
+      const grafikPeserta =
+        penugasanAsesor !== null
+          ? grafikSemua.filter((p) =>
+              penugasanAsesor.some((t) => t.kegiatanPesertaId === p.kegiatanPesertaId),
+            )
+          : grafikSemua;
+
       const totalPeserta = rekap.length;
       const totalLengkap = rekap.filter((r) => r.lengkap).length;
       return {
         jabatan,
         rekap,
+        grafikPeserta,
         totalPeserta,
         totalLengkap,
       };
