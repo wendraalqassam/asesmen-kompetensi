@@ -140,12 +140,12 @@ export function GrafikKompetensiChart({
     <div
       className={
         tampilkanPanelArea
-          ? "grid items-start gap-4 lg:grid-cols-12"
+          ? "flex flex-col items-start gap-4 md:flex-row"
           : "mx-auto flex w-full max-w-[740px] flex-col gap-2"
       }
     >
       {/* Kolom Kiri: Grafik Kompetensi */}
-      <div className={tampilkanPanelArea ? "flex flex-col gap-2 lg:col-span-7 xl:col-span-8" : "flex flex-col gap-2"}>
+      <div className={tampilkanPanelArea ? "flex w-full min-w-0 flex-1 flex-col gap-2" : "flex flex-col gap-2"}>
         {/* Header grafik + detail hover terpisah di luar batang (tidak pernah bertumpuk) */}
         <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -194,7 +194,7 @@ export function GrafikKompetensiChart({
           <svg
             ref={svgRef}
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            className="mx-auto h-auto w-full min-w-[520px] max-w-[740px] select-none"
+            className="mx-auto h-auto w-full min-w-[380px] max-w-[740px] select-none"
             role="img"
             aria-label={`Grafik Kompetensi ${namaPeserta}`}
             style={{ fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" }}
@@ -347,7 +347,7 @@ export function GrafikKompetensiChart({
 
       {/* Kolom Kanan: Penjelasan Area Kekuatan & Area Pengembangan */}
       {tampilkanPanelArea && (
-        <div className="flex flex-col gap-3 rounded-md border bg-card p-3.5 text-xs lg:col-span-5 xl:col-span-4 lg:mt-9">
+        <div className="flex w-full shrink-0 flex-col gap-3 rounded-md border bg-card p-3.5 text-xs md:mt-9 md:w-[275px] lg:w-[310px] xl:w-[340px]">
           <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-2.5">
             <div>
               <h4 className="font-semibold text-foreground">Area Kekuatan &amp; Pengembangan</h4>
