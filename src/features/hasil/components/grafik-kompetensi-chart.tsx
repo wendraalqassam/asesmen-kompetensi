@@ -39,7 +39,7 @@ interface Props {
 
 /**
  * Grafik perbandingan Capaian Kompetensi vs Standar Kompetensi (horizontal grouped bar)
- * sesuai format laporan asesmen kompetensi, lengkap dengan tooltip interaktif dan ekspor PNG.
+ * dalam ukuran ringkas (compact), lengkap dengan info hover non-tumpang-tindih dan ekspor PNG.
  */
 export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh = true }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -47,7 +47,7 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
 
   if (data.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+      <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
         Belum ada kompetensi yang dikonfigurasi pada Target Jabatan ini.
       </div>
     );
@@ -56,20 +56,20 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
   const nilaiMaksData = Math.max(1, ...data.flatMap((d) => [d.capaian, d.standar]));
   const skalaMax = Math.max(1, Math.ceil(nilaiMaksData));
 
-  // Buat tick kelipatan 0.50: 0, 0.50, 1.00, ..., skalaMax
+  // Tick kelipatan 0.50: 0, 0.50, 1.00, ..., skalaMax
   const ticks: number[] = [];
   for (let v = 0; v <= skalaMax + 1e-9; v += 0.5) {
     ticks.push(Number(v.toFixed(2)));
   }
 
-  // Dimensi SVG yang rapi & konsisten (baik di layar maupun saat diekspor ke PNG)
-  const svgWidth = 860;
-  const padLeft = 248;
-  const padRight = 54;
-  const padTop = 24;
-  const padBottom = 68;
-  const rowHeight = 46;
-  const barHeight = 12;
+  // Dimensi SVG lebih compact & proporsional
+  const svgWidth = 740;
+  const padLeft = 225;
+  const padRight = 46;
+  const padTop = 14;
+  const padBottom = 48;
+  const rowHeight = 32;
+  const barHeight = 9;
   const chartWidth = svgWidth - padLeft - padRight;
   const chartHeight = data.length * rowHeight;
   const svgHeight = padTop + chartHeight + padBottom;
@@ -112,25 +112,55 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
   }
 
   const itemHover = hoverIdx !== null ? data[hoverIdx] : null;
+  const gapHover = itemHover ? itemHover.capaian - itemHover.standar : 0;
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-bold tracking-wide text-[#2463A6] dark:text-sky-400 uppercase">
-          GRAFIK KOMPETENSI
-        </h3>
+    <div className="mx-auto flex w-full max-w-[740px] flex-col gap-2">
+      {/* Header grafik + detail hover terpisah di luar batang (tidak pernah bertumpuk) */}
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h3 className="text-xs font-bold tracking-wide text-[#2463A6] dark:text-sky-400 uppercase">
+            GRAFIK KOMPETENSI
+          </h3>
+          {itemHover ? (
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-md border bg-muted/60 px-2.5 py-0.5 text-[11px]">
+              <span className="font-semibold text-foreground">
+                {itemHover.nama} <span className="font-mono text-muted-foreground">({itemHover.kode})</span>
+              </span>
+              <span className="text-muted-foreground">•</span>
+              <span className="font-mono">
+                Capaian: <strong className="text-sky-600 dark:text-sky-400">{itemHover.capaian.toFixed(2)}</strong>
+              </span>
+              <span className="font-mono">
+                Standar: <strong className="text-[#3B629B] dark:text-blue-400">{formatAngkaStandar(itemHover.standar)}</strong>
+              </span>
+              <span className="font-mono">
+                Gap:{" "}
+                <strong className={gapHover >= 0 ? "text-emerald-600" : "text-amber-600"}>
+                  {gapHover >= 0 ? "+" : ""}
+                  {gapHover.toFixed(2)}
+                </strong>
+              </span>
+            </div>
+          ) : (
+            <span className="text-[11px] text-muted-foreground">
+              Arahkan kursor ke baris kompetensi untuk melihat detail &amp; selisih (gap)
+            </span>
+          )}
+        </div>
+
         {tampilkanTombolUnduh && (
-          <Button type="button" variant="outline" size="sm" onClick={unduhPng} className="h-7 gap-1.5 text-xs">
+          <Button type="button" variant="outline" size="sm" onClick={unduhPng} className="h-7 gap-1.5 px-2.5 text-xs">
             <Download className="size-3.5" /> Unduh PNG
           </Button>
         )}
       </div>
 
-      <div className="relative overflow-x-auto rounded-md border-2 border-[#1F3557] bg-white p-2 sm:p-3">
+      <div className="overflow-x-auto rounded-md border-2 border-[#1F3557] bg-white p-1.5 sm:p-2">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="h-auto w-full min-w-[640px] select-none"
+          className="mx-auto h-auto w-full min-w-[540px] max-w-[740px] select-none"
           role="img"
           aria-label={`Grafik Kompetensi ${namaPeserta}`}
           style={{ fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" }}
@@ -145,18 +175,18 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
               <g key={tick}>
                 <line
                   x1={x}
-                  y1={padTop - 6}
+                  y1={padTop - 4}
                   x2={x}
                   y2={padTop + chartHeight}
                   stroke={tick === 0 ? "#CBD5E1" : "#E2E8F0"}
-                  strokeWidth={tick === 0 ? 1.5 : 1}
+                  strokeWidth={tick === 0 ? 1.25 : 1}
                 />
                 <text
                   x={x}
-                  y={padTop + chartHeight + 22}
+                  y={padTop + chartHeight + 16}
                   textAnchor="middle"
                   fill="#0F172A"
-                  fontSize={12.5}
+                  fontSize={11}
                   fontWeight={500}
                 >
                   {tick === 0 ? "-" : tick.toFixed(2)}
@@ -186,10 +216,10 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
               >
                 {/* Area highlight saat hover */}
                 <rect
-                  x={6}
-                  y={rowTop + 2}
-                  width={svgWidth - 12}
-                  height={rowHeight - 4}
+                  x={4}
+                  y={rowTop + 1}
+                  width={svgWidth - 8}
+                  height={rowHeight - 2}
                   rx={4}
                   fill={isHovered ? "#F1F5F9" : "transparent"}
                 />
@@ -197,28 +227,28 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
                 {/* Nama kompetensi rata kanan */}
                 {labelLines.length === 1 ? (
                   <text
-                    x={padLeft - 14}
-                    y={centerY + 4}
+                    x={padLeft - 12}
+                    y={centerY + 3.5}
                     textAnchor="end"
                     fill="#0F172A"
-                    fontSize={13}
+                    fontSize={11.5}
                     fontWeight={isHovered ? 600 : 500}
                   >
                     {labelLines[0]}
                   </text>
                 ) : (
                   <text
-                    x={padLeft - 14}
-                    y={centerY - 3}
+                    x={padLeft - 12}
+                    y={centerY - 2}
                     textAnchor="end"
                     fill="#0F172A"
-                    fontSize={12.5}
+                    fontSize={11}
                     fontWeight={isHovered ? 600 : 500}
                   >
-                    <tspan x={padLeft - 14} dy={0}>
+                    <tspan x={padLeft - 12} dy={0}>
                       {labelLines[0]}
                     </tspan>
-                    <tspan x={padLeft - 14} dy={15}>
+                    <tspan x={padLeft - 12} dy={12.5}>
                       {labelLines[1]}
                     </tspan>
                   </text>
@@ -233,11 +263,11 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
                   fill={WARNA_CAPAIAN}
                 />
                 <text
-                  x={padLeft + lebarCapaian + 7}
-                  y={topBarY + barHeight - 2}
+                  x={padLeft + lebarCapaian + 6}
+                  y={topBarY + barHeight - 1}
                   textAnchor="start"
                   fill="#0F172A"
-                  fontSize={12}
+                  fontSize={10.5}
                   fontWeight={600}
                 >
                   {item.capaian.toFixed(2)}
@@ -252,11 +282,11 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
                   fill={WARNA_STANDAR}
                 />
                 <text
-                  x={padLeft + lebarStandar + 7}
-                  y={bottomBarY + barHeight - 1.5}
+                  x={padLeft + lebarStandar + 6}
+                  y={bottomBarY + barHeight - 0.5}
                   textAnchor="start"
                   fill="#1E293B"
-                  fontSize={12}
+                  fontSize={10.5}
                   fontWeight={600}
                 >
                   {formatAngkaStandar(item.standar)}
@@ -266,48 +296,18 @@ export function GrafikKompetensiChart({ namaPeserta, data, tampilkanTombolUnduh 
           })}
 
           {/* Legenda di bawah tengah */}
-          <g transform={`translate(${svgWidth / 2 - 155}, ${svgHeight - 22})`}>
-            <rect x={0} y={-10} width={11} height={11} fill={WARNA_CAPAIAN} rx={1} />
-            <text x={17} y={0} fill="#0F172A" fontSize={12.5} fontWeight={500}>
+          <g transform={`translate(${svgWidth / 2 - 140}, ${svgHeight - 12})`}>
+            <rect x={0} y={-8.5} width={9.5} height={9.5} fill={WARNA_CAPAIAN} rx={1} />
+            <text x={14} y={0} fill="#0F172A" fontSize={11} fontWeight={500}>
               Capaian Kompetensi
             </text>
 
-            <rect x={165} y={-10} width={11} height={11} fill={WARNA_STANDAR} rx={1} />
-            <text x={182} y={0} fill="#0F172A" fontSize={12.5} fontWeight={500}>
+            <rect x={148} y={-8.5} width={9.5} height={9.5} fill={WARNA_STANDAR} rx={1} />
+            <text x={162} y={0} fill="#0F172A" fontSize={11} fontWeight={500}>
               Standar Kompetensi
             </text>
           </g>
         </svg>
-
-        {/* Tooltip mengambang saat hover baris kompetensi */}
-        {itemHover && (
-          <div className="pointer-events-none absolute right-4 top-4 rounded-md border bg-popover/95 px-3 py-2 text-xs text-popover-foreground shadow-md backdrop-blur-xs">
-            <div className="font-semibold">
-              {itemHover.nama} <span className="font-mono text-muted-foreground">({itemHover.kode})</span>
-            </div>
-            <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono">
-              <span className="text-muted-foreground">Capaian:</span>
-              <span className="text-right font-semibold text-sky-600 dark:text-sky-400">
-                {itemHover.capaian.toFixed(2)}
-              </span>
-              <span className="text-muted-foreground">Standar:</span>
-              <span className="text-right font-semibold text-[#3B629B] dark:text-blue-400">
-                {formatAngkaStandar(itemHover.standar)}
-              </span>
-              <span className="text-muted-foreground">Selisih (Gap):</span>
-              <span
-                className={
-                  itemHover.capaian - itemHover.standar >= 0
-                    ? "text-right font-semibold text-emerald-600"
-                    : "text-right font-semibold text-amber-600"
-                }
-              >
-                {itemHover.capaian - itemHover.standar >= 0 ? "+" : ""}
-                {(itemHover.capaian - itemHover.standar).toFixed(2)}
-              </span>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -1,7 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BarChart3, ChevronLeft, ChevronRight, LayoutGrid, List, Search, User } from "lucide-react";
+import {
+  BarChart3,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  LayoutGrid,
+  List,
+  Search,
+  User,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +35,12 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
   const [mode, setMode] = useState<"per-peserta" | "semua">("per-peserta");
   const [urutan, setUrutan] = useState<UrutanGrafik>("noUrut");
   const [terpilihId, setTerpilihId] = useState<string>(pesertaList[0]?.kegiatanPesertaId ?? "");
+
+  // State collapse/expand:
+  // - Mode per-peserta: default terbuka (true)
+  // - Mode semua: set ID peserta yang sedang di-collapse (kosong = semua terbuka)
+  const [grafikTerbuka, setGrafikTerbuka] = useState(true);
+  const [tertutupSemua, setTertutupSemua] = useState<Set<string>>(() => new Set());
 
   const pesertaTerurut = useMemo(() => {
     const salinan = [...pesertaList];
@@ -75,6 +93,26 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
   function pilihBerikutnya() {
     if (indexAktif >= 0 && indexAktif < pesertaTerurut.length - 1) {
       setTerpilihId(pesertaTerurut[indexAktif + 1].kegiatanPesertaId);
+    }
+  }
+
+  function toggleKartuSemua(id: string) {
+    setTertutupSemua((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const semuaSedangTertutup =
+    pesertaTerfilter.length > 0 && pesertaTerfilter.every((p) => tertutupSemua.has(p.kegiatanPesertaId));
+
+  function toggleSemuaGrafik() {
+    if (semuaSedangTertutup) {
+      setTertutupSemua(new Set());
+    } else {
+      setTertutupSemua(new Set(pesertaTerfilter.map((p) => p.kegiatanPesertaId)));
     }
   }
 
@@ -142,14 +180,35 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
             </div>
           </div>
         ) : (
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={cari}
-              onChange={(e) => setCari(e.target.value)}
-              placeholder="Cari nama atau NIP peserta..."
-              className="pl-9"
-            />
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="relative w-full sm:w-[260px]">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={cari}
+                onChange={(e) => setCari(e.target.value)}
+                placeholder="Cari nama atau NIP peserta..."
+                className="pl-9"
+              />
+            </div>
+            {pesertaTerfilter.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={toggleSemuaGrafik}
+                className="h-9 gap-1.5 text-xs"
+              >
+                {semuaSedangTertutup ? (
+                  <>
+                    <ChevronsUpDown className="size-3.5" /> Buka Semua Grafik
+                  </>
+                ) : (
+                  <>
+                    <ChevronsDownUp className="size-3.5" /> Tutup Semua Grafik
+                  </>
+                )}
+              </Button>
+            )}
           </div>
         )}
 
@@ -191,11 +250,11 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
       {mode === "per-peserta" ? (
         pesertaAktif && (
           <Card>
-            <CardHeader className="border-b pb-4">
+            <CardHeader className={grafikTerbuka ? "border-b pb-3" : "pb-4"}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <CardTitle className="text-lg">
-                    <span className="mr-2 font-mono text-base font-normal text-muted-foreground">
+                  <CardTitle className="text-base">
+                    <span className="mr-1.5 font-mono text-sm font-normal text-muted-foreground">
                       {pesertaAktif.noUrut ?? indexAktif + 1}.
                     </span>
                     {pesertaAktif.nama}
@@ -205,6 +264,7 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
                     {pesertaAktif.jabatanSaatIni ? ` • ${pesertaAktif.jabatanSaatIni}` : ""}
                   </p>
                 </div>
+
                 <div className="flex flex-wrap items-center gap-2">
                   <BadgeRekomendasi rekomendasi={pesertaAktif.lengkap ? pesertaAktif.rekomendasi : null} />
                   {pesertaAktif.lengkap ? (
@@ -214,38 +274,57 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
                       {pesertaAktif.perKompetensi.some((k) => k.capaian > 0) ? "Sebagian" : "Belum dinilai"}
                     </Badge>
                   )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setGrafikTerbuka((v) => !v)}
+                    className="h-7 gap-1 px-2.5 text-xs"
+                  >
+                    {grafikTerbuka ? (
+                      <>
+                        Sembunyikan Grafik <ChevronUp className="size-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        Tampilkan Grafik <ChevronDown className="size-3.5" />
+                      </>
+                    )}
+                  </Button>
                 </div>
               </div>
 
-              {/* Ringkasan Total Kompetensi vs Standar */}
-              <div className="mt-3 grid grid-cols-3 gap-2 rounded-md border bg-muted/30 p-3">
+              {/* Ringkasan Total Kompetensi vs Standar (compact) */}
+              <div className="mt-2.5 grid grid-cols-3 gap-2 rounded-md border bg-muted/30 px-3 py-2">
                 <div>
                   <div className="text-[11px] text-muted-foreground">Total Capaian</div>
-                  <div className="font-mono text-base font-bold text-sky-600 dark:text-sky-400">
+                  <div className="font-mono text-sm font-bold text-sky-600 dark:text-sky-400">
                     {pesertaAktif.totalSkor !== null ? pesertaAktif.totalSkor.toFixed(2) : "-"}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11px] text-muted-foreground">Total Standar</div>
-                  <div className="font-mono text-base font-bold text-[#3B629B] dark:text-blue-400">
+                  <div className="font-mono text-sm font-bold text-[#3B629B] dark:text-blue-400">
                     {pesertaAktif.totalStandar !== null ? pesertaAktif.totalStandar : "-"}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11px] text-muted-foreground">JPM</div>
-                  <div className="font-mono text-base font-bold text-foreground">
+                  <div className="font-mono text-sm font-bold text-foreground">
                     {pesertaAktif.jpm !== null ? `${(pesertaAktif.jpm * 100).toFixed(2)}%` : "-"}
                   </div>
                 </div>
               </div>
             </CardHeader>
 
-            <CardContent className="pt-5">
-              <GrafikKompetensiChart
-                namaPeserta={pesertaAktif.nama}
-                data={pesertaAktif.perKompetensi}
-              />
-            </CardContent>
+            {grafikTerbuka && (
+              <CardContent className="pt-4">
+                <GrafikKompetensiChart
+                  namaPeserta={pesertaAktif.nama}
+                  data={pesertaAktif.perKompetensi}
+                />
+              </CardContent>
+            )}
           </Card>
         )
       ) : pesertaTerfilter.length === 0 ? (
@@ -255,38 +334,67 @@ export function GrafikKompetensiView({ pesertaList }: Props) {
           </CardContent>
         </Card>
       ) : (
-        /* Mode Semua Peserta */
-        <div className="flex flex-col gap-5">
-          {pesertaTerfilter.map((p, idx) => (
-            <Card key={p.kegiatanPesertaId}>
-              <CardHeader className="border-b pb-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <CardTitle className="text-base">
-                      {p.noUrut ?? idx + 1}. {p.nama}
-                    </CardTitle>
-                    <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                      NIP {p.nip}
-                      {p.jabatanSaatIni ? ` • ${p.jabatanSaatIni}` : ""}
-                    </p>
+        /* Mode Semua Peserta — masing-masing kartu bisa di-collapse & expand */
+        <div className="flex flex-col gap-3">
+          {pesertaTerfilter.map((p, idx) => {
+            const terbuka = !tertutupSemua.has(p.kegiatanPesertaId);
+            return (
+              <Card key={p.kegiatanPesertaId}>
+                <CardHeader
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => toggleKartuSemua(p.kegiatanPesertaId)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggleKartuSemua(p.kegiatanPesertaId);
+                    }
+                  }}
+                  className={
+                    terbuka
+                      ? "cursor-pointer select-none border-b py-3 transition-colors hover:bg-muted/30"
+                      : "cursor-pointer select-none py-3 transition-colors hover:bg-muted/30"
+                  }
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <CardTitle className="text-sm font-semibold">
+                        <span className="mr-1.5 font-mono text-xs font-normal text-muted-foreground">
+                          {p.noUrut ?? idx + 1}.
+                        </span>
+                        {p.nama}
+                      </CardTitle>
+                      <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                        NIP {p.nip}
+                        {p.jabatanSaatIni ? ` • ${p.jabatanSaatIni}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded-md border bg-muted/40 px-2 py-0.5 font-mono">
+                        Total: <strong>{p.totalSkor !== null ? p.totalSkor.toFixed(2) : "-"}</strong> /{" "}
+                        <strong>{p.totalStandar ?? "-"}</strong>
+                      </span>
+                      <span className="rounded-md border bg-muted/40 px-2 py-0.5 font-mono font-semibold">
+                        JPM: {p.jpm !== null ? `${(p.jpm * 100).toFixed(2)}%` : "-"}
+                      </span>
+                      <BadgeRekomendasi rekomendasi={p.lengkap ? p.rekomendasi : null} />
+                      <span
+                        className="inline-flex size-7 items-center justify-center rounded-md border bg-background text-muted-foreground"
+                        title={terbuka ? "Sembunyikan grafik" : "Tampilkan grafik"}
+                      >
+                        {terbuka ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-md border bg-muted/40 px-2.5 py-1 font-mono">
-                      Total: <strong>{p.totalSkor !== null ? p.totalSkor.toFixed(2) : "-"}</strong> /{" "}
-                      <strong>{p.totalStandar ?? "-"}</strong>
-                    </span>
-                    <span className="rounded-md border bg-muted/40 px-2.5 py-1 font-mono font-semibold">
-                      JPM: {p.jpm !== null ? `${(p.jpm * 100).toFixed(2)}%` : "-"}
-                    </span>
-                    <BadgeRekomendasi rekomendasi={p.lengkap ? p.rekomendasi : null} />
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-5">
-                <GrafikKompetensiChart namaPeserta={p.nama} data={p.perKompetensi} />
-              </CardContent>
-            </Card>
-          ))}
+                </CardHeader>
+                {terbuka && (
+                  <CardContent className="pt-4">
+                    <GrafikKompetensiChart namaPeserta={p.nama} data={p.perKompetensi} />
+                  </CardContent>
+                )}
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
