@@ -37,6 +37,7 @@ export async function SubnavJabatan({ kegiatanId, kegiatanJabatanId }: { kegiata
   }
 
   items.push({ href: `${dasar}/rekap`, label: "Rekap Hasil" });
+  items.push({ href: `${dasar}/grafik-kompetensi`, label: "Grafik Kompetensi" });
 
   return <TabNav items={items} />;
 }

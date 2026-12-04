@@ -204,3 +204,144 @@ export function terapkanFilterRekap(rekap: BarisRekap[], opsi: OpsiFilterRekap) 
     totalHalaman: Math.max(1, Math.ceil(total / ukuranHalaman)),
   };
 }
+
+export interface ItemGrafikKompetensi {
+  kode: string;
+  nama: string;
+  capaian: number;
+  standar: number;
+}
+
+export interface PesertaGrafikKompetensi {
+  kegiatanPesertaId: string;
+  noUrut: number | null;
+  nip: string;
+  nama: string;
+  jabatanSaatIni: string | null;
+  totalSkor: number | null;
+  totalStandar: number | null;
+  jpm: number | null;
+  rekomendasi: Rekomendasi | null;
+  lengkap: boolean;
+  sumber: "final" | "live";
+  perKompetensi: ItemGrafikKompetensi[];
+}
+
+/**
+ * Data grafik kompetensi seluruh peserta dalam satu Target Jabatan:
+ * membandingkan capaian tiap kompetensi terhadap level standar kompetensinya.
+ * Mengikuti sumber yang sama dengan Rekap Hasil ("final" dari snapshot beku,
+ * selain itu "live" dari penilaian yang sudah submitted).
+ */
+export async function grafikKompetensiJabatan(kegiatanJabatanId: string): Promise<PesertaGrafikKompetensi[]> {
+  const jabatan = await db.kegiatanJabatan.findUniqueOrThrow({
+    where: { id: kegiatanJabatanId },
+    select: { id: true, status: true },
+  });
+
+  if (jabatan.status === "final") {
+    const [pesertaList, snapshot, kompetensiJabatan] = await Promise.all([
+      db.kegiatanPeserta.findMany({
+        where: { kegiatanJabatanId },
+        select: {
+          id: true,
+          noUrut: true,
+          peserta: { select: { nip: true, nama: true, jabatanSaatIni: true } },
+          hasil: {
+            select: {
+              totalSkor: true,
+              totalStandar: true,
+              jpm: true,
+              rekomendasi: true,
+              kompetensi: {
+                select: {
+                  capaian: true,
+                  kompetensi: { select: { kode: true, nama: true, urutan: true } },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { noUrut: "asc" },
+      }),
+      db.kegiatanJabatanSnapshot.findUnique({
+        where: { kegiatanJabatanId },
+        select: { data: true },
+      }),
+      db.kegiatanJabatanKompetensi.findMany({
+        where: { kegiatanJabatanId },
+        select: { levelStandar: true, kompetensi: { select: { kode: true } } },
+      }),
+    ]);
+
+    const standarByKode = new Map<string, number>();
+    for (const kj of kompetensiJabatan) {
+      standarByKode.set(kj.kompetensi.kode, kj.levelStandar ?? 0);
+    }
+    const snapData = snapshot?.data as SnapshotKonfigurasiJabatan | undefined;
+    if (snapData?.kompetensi) {
+      for (const k of snapData.kompetensi) {
+        standarByKode.set(k.kode, k.levelStandar ?? 0);
+      }
+    }
+
+    return pesertaList.map((kp) => ({
+      kegiatanPesertaId: kp.id,
+      noUrut: kp.noUrut,
+      nip: kp.peserta.nip,
+      nama: kp.peserta.nama,
+      jabatanSaatIni: kp.peserta.jabatanSaatIni,
+      totalSkor: kp.hasil ? Number(kp.hasil.totalSkor) : null,
+      totalStandar: kp.hasil ? Number(kp.hasil.totalStandar) : null,
+      jpm: kp.hasil ? Number(kp.hasil.jpm) : null,
+      rekomendasi: (kp.hasil?.rekomendasi as Rekomendasi | undefined) ?? null,
+      lengkap: Boolean(kp.hasil),
+      sumber: "final",
+      perKompetensi:
+        kp.hasil?.kompetensi
+          .slice()
+          .sort((a, b) => a.kompetensi.urutan - b.kompetensi.urutan)
+          .map((hk) => ({
+            kode: hk.kompetensi.kode,
+            nama: hk.kompetensi.nama,
+            capaian: Number(hk.capaian),
+            standar: standarByKode.get(hk.kompetensi.kode) ?? 0,
+          })) ?? [],
+    }));
+  }
+
+  const pesertaList = await db.kegiatanPeserta.findMany({
+    where: { kegiatanJabatanId },
+    select: {
+      id: true,
+      noUrut: true,
+      peserta: { select: { nip: true, nama: true, jabatanSaatIni: true } },
+    },
+    orderBy: { noUrut: "asc" },
+  });
+
+  const live = await hitungHasilPesertaJabatan(
+    kegiatanJabatanId,
+    pesertaList.map((kp) => kp.id),
+  );
+
+  return pesertaList.map((kp, i) => ({
+    kegiatanPesertaId: kp.id,
+    noUrut: kp.noUrut,
+    nip: kp.peserta.nip,
+    nama: kp.peserta.nama,
+    jabatanSaatIni: kp.peserta.jabatanSaatIni,
+    totalSkor: live[i].totalSkor,
+    totalStandar: live[i].totalStandar,
+    jpm: live[i].jpm,
+    rekomendasi: live[i].rekomendasi,
+    lengkap: live[i].lengkap,
+    sumber: "live",
+    perKompetensi: live[i].perKompetensi.map((k) => ({
+      kode: k.kode,
+      nama: k.nama,
+      capaian: k.capaian,
+      standar: k.levelStandar,
+    })),
+  }));
+}
